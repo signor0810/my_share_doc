@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A2A Base 架構說明 v2：從零開始</title>
+<style>
+:root{
+  --bg:#fbfaf8; --panel:#ffffff; --ink:#1d1d1f; --muted:#5f6368; --line:#e3e1dc;
+  --accent:#2f5fd0; --accent-soft:#e8eefc; --ok:#1e7d4f; --ok-soft:#e3f3ea;
+  --warn:#9a6200; --warn-soft:#fbf0d9; --bad:#b3261e; --bad-soft:#fbe6e4;
+  --code:#f3f1ec; --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Mono",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#141517;--panel:#1c1d20;--ink:#e8e6e3;--muted:#a3a7ad;--line:#33353a;
+    --accent:#8aa9ff;--accent-soft:#232c45;--ok:#6fcf97;--ok-soft:#1d3127;--warn:#f2c46d;--warn-soft:#3a2f17;
+    --bad:#ff8a80;--bad-soft:#3b2120;--code:#232428;}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+.wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:40px 28px 120px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px;max-height:calc(100vh - 48px);overflow-y:auto}
+nav b{display:block;color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.08em;margin-bottom:8px}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 0 4px 10px;border-left:2px solid var(--line)}
+nav a:hover{color:var(--accent);border-left-color:var(--accent)}
+main{min-width:0}
+h1{font-size:34px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:24px;margin:64px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:32px 0 8px}
+p{margin:10px 0}
+.lede{color:var(--muted);font-size:18px;max-width:780px}
+.meta{color:var(--muted);font-size:13px}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--mono);font-size:13px;line-height:1.55;background:var(--code);padding:14px 16px;border-radius:8px;overflow-x:auto;margin:12px 0}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:block;overflow-x:auto}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;background:var(--accent-soft);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td code{white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:20px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .k{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.card .v{font-size:22px;font-weight:650;margin:2px 0}
+.card .d{font-size:13.5px;color:var(--muted)}
+.callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout.bad{border-color:var(--bad);background:var(--bad-soft)}
+.callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.t-ok{background:var(--ok-soft);color:var(--ok)}
+.t-warn{background:var(--warn-soft);color:var(--warn)}
+.t-bad{background:var(--bad-soft);color:var(--bad)}
+.t-na{background:var(--code);color:var(--muted)}
+figure{margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+svg{display:block;max-width:100%;height:auto;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+svg .box{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+svg .box-a{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .box-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.5}
+svg .box-w{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .box-b{fill:var(--bad-soft);stroke:var(--bad);stroke-width:1.5}
+svg .t{fill:var(--ink);font-size:14px}
+svg .ts{fill:var(--muted);font-size:12px}
+svg .tm{fill:var(--ink);font-size:11.5px;font-family:var(--mono)}
+svg .tb{fill:var(--ink);font-size:15px;font-weight:650}
+svg .ln{stroke:var(--muted);stroke-width:1.4;fill:none}
+svg .la{stroke:var(--accent);stroke-width:1.6;fill:none}
+svg .lo{stroke:var(--ok);stroke-width:1.6;fill:none}
+svg .lw{stroke:var(--warn);stroke-width:1.6;fill:none}
+svg .life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+svg .ah{fill:var(--muted)} svg .aa{fill:var(--accent)} svg .ao{fill:var(--ok)} svg .aw{fill:var(--warn)}
+ol,ul{padding-left:22px} li{margin:4px 0}
+.small{font-size:14px;color:var(--muted)}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}nav{display:none}}
+code{overflow-wrap:anywhere}pre code,td code{overflow-wrap:normal}
+@media (max-width:600px){.wrap{padding:24px 14px 80px}h1{font-size:27px}h2{font-size:21px}figure{padding:10px}figure svg{min-width:720px}th,td{min-width:7em}th:first-child,td:first-child{min-width:5.5em}td:last-child:not(:first-child){min-width:13em}}
+</style>
+<style>
+.steps{counter-reset:st;list-style:none;padding-left:0}
+.steps>li{counter-increment:st;position:relative;padding:10px 14px 10px 52px;margin:8px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.steps>li::before{content:counter(st);position:absolute;left:14px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;text-align:center;line-height:26px;font-size:14px}
+.ctx{display:grid;gap:6px;margin:16px 0}
+.ctx div{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--panel)}
+.ctx .auto{border-left:5px solid var(--accent)}
+.ctx .boot{border-left:5px solid var(--ok)}
+.ctx .demand{border-left:5px solid var(--warn)}
+.ctx .leak{border-left:5px solid var(--bad)}
+.ctx b{display:block;margin-bottom:2px}
+.part{margin:72px 0 -40px;font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--accent)}
+nav .np{display:block;color:var(--accent);font-size:11.5px;font-weight:700;letter-spacing:.08em;margin:14px 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>目錄</b>
+  <span class="np">從零開始</span>
+  <a href="#s1">1. 一頁看懂</a>
+  <a href="#s2">2. 取得 a2a 指令</a>
+  <a href="#s3">3. 開新專案：組隊與安裝角色</a>
+  <a href="#s4">4. 打造新隊員</a>
+  <a href="#s5">5. 每個隊員都有的基本能力</a>
+  <a href="#s6">6. 替隊員配備：資料、MCP、skill、工具、記憶</a>
+  <a href="#s7">7. 派工、驗收、改進</a>
+  <span class="np">範例</span>
+  <a href="#s8">8. 角色範例：reporter</a>
+  <span class="np">運作原理</span>
+  <a href="#s9">9. 角色是怎麼載入的</a>
+  <a href="#s10">10. agent 與 model 在哪一層設定</a>
+  <a href="#s11">11. trace、session 與 review 索引</a>
+  <a href="#s12">12. 一次呼叫的完整時序</a>
+  <a href="#s13">13. 每個 a2a 指令實際做了什麼</a>
+  <a href="#s14">14. 角色包圍堵：執行中唯讀</a>
+  <a href="#s15">15. 門鈴：對方正在忙時會怎樣</a>
+  <a href="#s16">16. 狀態機</a>
+  <span class="np">參考</span>
+  <a href="#s17">17. 檔案與設定</a>
+  <a href="#s18">18. 實測紀錄（2026-12-04）</a>
+  <a href="#s19">19. 除錯手冊</a>
+  <a href="#s20">20. 已知問題與風險</a>
+  <a href="#s21">21. 程式地圖（bin/a2a.py，1512 行）</a>
+</nav>
+<main>
+
+<h1>A2A Base 架構說明 v2：從零開始</h1>
+<p class="lede">從什麼都沒有開始：取得 <code>a2a</code> 指令，開一個專案、組一支隊伍，打造隊員，再替隊員配備資料、MCP、skill、工具和記憶。後半部說明背後怎麼運作，最後是參考資料。</p>
+<p class="meta">2026-12-05（v2 重組版，內容與 v2.2 相同並補上入門章節）· 對應 <code>bin/a2a.py</code>（1512 行）· Windows 11、Herdr 0.8.2、Claude Code 2.1.336、Antigravity CLI 1.5.24、Cursor CLI 2026.12.02、OpenCode 2.4.4 · <code>SPEC.md</code> 尚未同步到此版</p>
+
+<div class="callout">這是一個參考實作的公開說明，環境相關的值已經泛化。文中的佔位字：<code>&lt;a2a_base&gt;</code> 引擎資料夾、<code>&lt;roles_root&gt;</code> 角色包的共同上層資料夾、<code>&lt;workspace_root&gt;</code> 角色工作區的上層資料夾、<code>&lt;projects_root&gt;</code> 放專案的資料夾、<code>&lt;outer_repo&gt;</code> 包住引擎的外層 repo、<code>&lt;share_repo&gt;</code> 公開分享用的 repo、<code>&lt;internal_share_dir&gt;</code> 內部分享資料夾、<code>&lt;mcp_root&gt;</code> 本地 MCP server 的資料夾、<code>&lt;claude_config_dir&gt;</code> Claude 的設定資料夾、<code>&lt;cursor_home&gt;</code> Cursor CLI 的資料夾、<code>&lt;profiles_root&gt;</code> 設定組資料夾。<code>&lt;時間&gt;</code>、<code>&lt;tag&gt;</code>、<code>&lt;commit&gt;</code>、<code>&lt;session-id&gt;</code> 代表每次執行產生的值。</div>
+
+<p class="part">第一部分　從零開始</p>
+
+<!-- ============================================================ 1 -->
+<h2 id="s1">1. 一頁看懂</h2>
+<p>a2a 讓你在 <b>Master</b>（你正在用的主視窗 agent）裡，把工作派給一支專精的隊伍。每個隊員在自己的 Herdr pane 裡工作，你隨時可以進去介入；Master 只收精簡的結果。</p>
+<div class="cards">
+  <div class="card"><div class="k">核心原則</div><div class="v">檔案是真相</div><div class="d">訊息先寫成檔案；Herdr 只負責「按門鈴」，告訴對方去讀哪個路徑。</div></div>
+  <div class="card"><div class="k">隊員</div><div class="v">一角色一個 git repo</div><div class="d">角色包放 <code>&lt;roles_root&gt;/&lt;role&gt;/</code>，執行中唯讀；只有你改，靠 git 版本演進。</div></div>
+  <div class="card"><div class="k">專案</div><div class="v">一個隊伍檔</div><div class="d">角色整台機器裝一次；每個專案用 <code>a2a_team.yaml</code> 選要哪幾個角色。</div></div>
+  <div class="card"><div class="k">一次派工</div><div class="v">1 pane + 1 run 資料夾</div><div class="d">資料夾名稱帶時間、agent、model；結案時把 agent 自己的 session 也收進來。</div></div>
+</div>
+
+<h3>1.1 名詞</h3>
+<table>
+<tr><th>名詞</th><th>是什麼</th><th>在哪裡</th></tr>
+<tr><td>Master</td><td>你直接對話的主視窗 agent。負責整理任務、派工、驗收</td><td>Herdr 裡的一個 pane，cwd 是專案資料夾</td></tr>
+<tr><td>引擎</td><td>提供 <code>a2a</code> 指令、共用規範 <code>BASE_AGENT.md</code>、機器設定；不含任何角色內容</td><td><code>a2a_base/</code></td></tr>
+<tr><td>隊員（角色）</td><td>一個專精的 worker，例如 runner、researcher、reporter</td><td>—</td></tr>
+<tr><td>角色包</td><td>隊員的永久定義：身分、做事方式、skill、工具、MCP、記憶。一個 git repo</td><td><code>&lt;roles_root&gt;/&lt;role&gt;/</code>，登記在 <code>registry.yaml</code></td></tr>
+<tr><td>專案、隊伍</td><td>專案就是 Master 工作的資料夾；裡面的 <code>a2a_team.yaml</code> 決定這個專案能叫哪些角色</td><td>例如 <code>&lt;projects_root&gt;/projB/</code></td></tr>
+<tr><td>run</td><td>一次派工：一個 pane、一個 run 資料夾、一份角色快照</td><td><code>&lt;角色工作區&gt;/&lt;時間&gt;_&lt;agent-model&gt;_&lt;tag&gt;/</code></td></tr>
+<tr><td>角色工作區</td><td>worker 的 cwd，裡面全部預先核准；這個角色所有 run 資料夾都在底下</td><td><code>&lt;workspace_root&gt;/&lt;role&gt;_temp/</code></td></tr>
+</table>
+
+<h3>1.2 三種東西分開放</h3>
+<figure>
+<svg viewBox="0 0 960 330" role="img" aria-label="引擎、角色包、工作區">
+  <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+  <rect x="20" y="20" width="280" height="290" rx="10" class="box-a"/>
+  <text x="40" y="50" class="tb">① 引擎（共用一份）</text>
+  <text x="40" y="72" class="ts">a2a_base/ · 不含任何角色內容</text>
+  <text x="40" y="104" class="tm">BASE_AGENT.md   協定</text>
+  <text x="40" y="128" class="tm">bin/a2a.py      CLI</text>
+  <text x="40" y="152" class="tm">a2a.config.yaml agent 指令</text>
+  <text x="40" y="176" class="tm">registry.yaml   角色在哪</text>
+  <text x="40" y="200" class="tm">role_template/  新角色樣板</text>
+  <text x="40" y="240" class="ts">變動：很少 · 誰改：你</text>
+  <text x="40" y="262" class="ts">版控：外層 git repo</text>
+
+  <rect x="340" y="20" width="280" height="290" rx="10" class="box-ok"/>
+  <text x="360" y="50" class="tb">② 角色包（每角色一個，永久）</text>
+  <text x="360" y="72" class="ts">&lt;roles_root&gt;/researcher/ · 獨立 git repo</text>
+  <text x="360" y="104" class="tm">role.yaml   purpose、agent…</text>
+  <text x="360" y="128" class="tm">ROLE.md     做事方式</text>
+  <text x="360" y="152" class="tm">skills/     永久 skill</text>
+  <text x="360" y="176" class="tm">tools/      永久工具</text>
+  <text x="360" y="200" class="tm">LESSONS.md memory/ evals/</text>
+  <text x="360" y="240" class="ts">變動：review 後累積 · 誰改：只有你</text>
+  <text x="360" y="262" class="ts">執行中：唯讀，圍堵（§14）</text>
+
+  <rect x="660" y="20" width="280" height="290" rx="10" class="box-w"/>
+  <text x="680" y="50" class="tb">③ 角色工作區（暫存）</text>
+  <text x="680" y="72" class="ts">&lt;workspace_root&gt;/researcher_temp/</text>
+  <text x="680" y="104" class="tm">.claude/skills/ 等   原生 skill</text>
+  <text x="680" y="128" class="tm">_index.jsonl          review 索引</text>
+  <text x="680" y="152" class="tm">&lt;時間&gt;_&lt;agent-model&gt;_&lt;tag&gt;/</text>
+  <text x="680" y="176" class="tm">  role/ 這次 run 的快照</text>
+  <text x="680" y="200" class="tm">  trace、work/、skills_draft/</text>
+  <text x="680" y="240" class="ts">變動：每次 run · 誰改：worker</text>
+  <text x="680" y="262" class="ts">版控：不版控</text>
+  <path d="M300 165 H338" class="ln" marker-end="url(#m1)"/>
+  <path d="M620 165 H658" class="ln" marker-end="url(#m1)"/>
+  <text x="604" y="155" class="ts" text-anchor="end"> </text>
+</svg>
+<figcaption>引擎透過 <code>registry.yaml</code> 找到角色包；每次啟動把角色包<b>複製</b>成這個 run 資料夾裡的快照 <code>role/</code>。worker 只看得到副本，長出來的新 skill 寫在同一個 run 資料夾的 <code>skills_draft/</code>。</figcaption>
+</figure>
+<table>
+<tr><th>名詞</th><th>位置</th><th>是什麼</th></tr>
+<tr><td>角色工作區</td><td><code>&lt;workspace_root&gt;/researcher_temp/</code>（role.yaml 的 <code>workspace</code>）</td><td>agent 啟動的 cwd，裡面全部預先核准。放原生 skill 資料夾、agent 設定檔、<code>_index.jsonl</code>，以及所有 run 資料夾。</td></tr>
+<tr><td>run 資料夾</td><td><code>researcher_temp/&lt;時間&gt;_cursor-default_&lt;tag&gt;/</code></td><td>這一次 run 的所有檔案和 trace：任務、訊息、journal、產出、快照、session 紀錄。</td></tr>
+<tr><td>快照</td><td><code>&lt;run&gt;/role/</code></td><td>啟動當下角色包（不含 <code>.git</code>）的完整副本，<code>.a2a_snapshot.json</code> 記下版本與 commit。每個 run 一份，所以 run 進行中你改角色包，不會影響它。</td></tr>
+<tr><td>永久 skill</td><td>來源 <code>roles/researcher/skills/</code></td><td>唯一來源在角色包。啟動時從快照<b>複製</b>到角色工作區的原生 skill 資料夾（例如 <code>.claude/skills/</code>），等於在啟動當下凍結的 link。</td></tr>
+<tr><td>新 skill</td><td><code>&lt;run&gt;/skills_draft/</code></td><td>run 途中寫出的新 skill 或改版，當次直接使用。要不要升格成永久 skill，由你 review 後 commit 進角色包。</td></tr>
+</table>
+<p>coach（草稿，尚未啟用）會讀工作區的 trace 和 <code>skills_draft/</code>，在自己的工作區寫改進提案；由你決定要不要合併進角色包，再升版、寫 CHANGELOG、commit。</p>
+
+<h3>1.3 一次派工的流程</h3>
+<ol>
+  <li>你在 Master 描述任務。Master 整理成 <code>task.md</code>，在專案資料夾執行 <code>a2a call researcher --file task.md</code>。</li>
+  <li>a2a 確認 researcher 在這個專案的隊伍裡，依 <code>registry.yaml</code> 找到角色包，複製一份唯讀快照到這次的 run 資料夾，把 skill 和 MCP 放到 agent 認得的位置，再開 pane 啟動 agent。</li>
+  <li>agent 讀 <code>BOOT.md</code> → 共用規範 → 角色說明 → 記憶 → 任務，開始工作。需要時再 <code>a2a call runner</code>。</li>
+  <li>卡住就送 <code>needs_human</code>，你進那個 pane 處理。交件後門鈴響在 Master；Master 只讀 <code>result.md</code>，滿意就 <code>a2a close</code>。</li>
+  <li>worker 交件前寫 <code>retro.md</code>，提出記憶和 skill 的改進。你 review 後改角色包、升版，下一個 run 就用新版。</li>
+</ol>
+
+<h3>1.4 從零到第一次派工</h3>
+<table>
+<tr><th></th><th>做什麼</th><th>指令</th><th>章節</th></tr>
+<tr><td>1</td><td>取得 <code>a2a</code> 指令、設定這台機器</td><td><code>a2a --help</code></td><td>§2</td></tr>
+<tr><td>2</td><td>裝角色（別人做好的）或打造新隊員</td><td><code>a2a install-role …</code> / <code>a2a new-role …</code></td><td>§3.1、§4</td></tr>
+<tr><td>3</td><td>替隊員配備資料、MCP、skill、工具、記憶</td><td>編輯角色包、commit</td><td>§5、§6</td></tr>
+<tr><td>4</td><td>在專案資料夾組隊、檢查</td><td><code>a2a team init</code> / <code>a2a team check</code></td><td>§3</td></tr>
+<tr><td>5</td><td>導入一次</td><td><code>a2a setup &lt;role&gt;</code></td><td>§4.2</td></tr>
+<tr><td>6</td><td>派工、驗收、改進</td><td><code>a2a call</code> / <code>close</code> / <code>history</code></td><td>§7</td></tr>
+</table>
+<div class="callout"><b>閱讀路線：</b>第一次用，讀 §1 → §2 → §3 → §7。要做新隊員，讀 §4 → §5 → §6，再看 §8 的 reporter 範例。出問題時看 §19 除錯手冊和 §20 已知問題。第二部分（§9–§16）說明背後怎麼運作。</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s2">2. 取得 a2a 指令</h2>
+<p>a2a 是一支 Python 腳本 <code>a2a_base/bin/a2a.py</code>，沒有安裝程式。拿到 <code>a2a_base/</code> 資料夾，裝好相依套件，設定這台機器，就能使用。</p>
+
+<h3>2.1 需要什麼</h3>
+<table>
+<tr><th>項目</th><th>用途</th><th>怎麼確認</th></tr>
+<tr><td>Python 3.8+、PyYAML</td><td>執行 a2a</td><td><code>python -c "import yaml"</code></td></tr>
+<tr><td>Herdr</td><td>開 pane、送門鈴、偵測 agent 狀態。<b>Master 必須在 Herdr 的 pane 裡</b>，a2a 用 <code>HERDR_PANE_ID</code> 認出呼叫者</td><td><code>echo $HERDR_ENV</code> 是 <code>1</code>；<code>herdr agent list</code> 有回應</td></tr>
+<tr><td>git</td><td>角色包是 git repo；快照記下 commit；<code>install-role</code> 用 <code>git clone</code></td><td><code>git --version</code></td></tr>
+<tr><td>至少一種 agent CLI</td><td>claude、agy、cursor-agent、opencode。用 csh alias 啟動也可以</td><td>在終端機打得開，且已登入</td></tr>
+<tr><td>選用：uv</td><td>角色專屬 MCP server（例如 data_collector 的 data-local）</td><td><code>uv --version</code></td></tr>
+<tr><td>選用：python-pptx</td><td>reporter 產生 .pptx</td><td><code>python -c "import pptx"</code></td></tr>
+</table>
+
+<h3>2.2 拿到引擎</h3>
+<p>引擎就是 <code>a2a_base/</code> 整個資料夾。目前它放在一個外層 repo 裡，還不是獨立的 repo。換機器時，clone 外層 repo，或直接複製這個資料夾。</p>
+<pre><code>git clone &lt;外層 repo&gt;            # 或複製 a2a_base/ 資料夾
+pip install pyyaml</code></pre>
+<p class="small"><code>state/</code>（run 索引）和 <code>logs/</code>（每一個 Herdr 呼叫）不進版控，第一次執行時自動建立。角色包不在引擎裡，另外安裝（§3.1）。</p>
+
+<h3>2.3 讓 <code>a2a</code> 成為指令</h3>
+<table>
+<tr><th>shell</th><th>設定</th><th>寫在</th></tr>
+<tr><td>Git Bash、Linux</td><td><code>export PATH="&lt;a2a_base&gt;/bin:$PATH"</code>。<code>bin/a2a</code> 是包裝腳本，會自己選 <code>python3</code> 或 <code>python</code></td><td><code>~/.bashrc</code></td></tr>
+<tr><td>PowerShell</td><td><code>function a2a { python &lt;a2a_base&gt;/bin/a2a.py @args }</code></td><td><code>$PROFILE</code></td></tr>
+<tr><td>csh / tcsh</td><td><code>alias a2a 'python3 &lt;a2a_base&gt;/bin/a2a.py'</code></td><td><code>~/.cshrc</code></td></tr>
+</table>
+<div class="callout">這個指令只給你和 Master 用，worker 不需要。a2a 會在每個 run 的 <code>BOOT.md</code> 寫好完整的 <code>python &lt;a2a.py 絕對路徑&gt;</code>，worker 的 pane 也帶著 <code>A2A_ROOT</code>、<code>A2A_RUN_DIR</code>、<code>A2A_ROLE</code> 三個環境變數。同一台機器要用另一份引擎時，設定 <code>A2A_ROOT</code>。</div>
+
+<h3>2.4 設定這台機器</h3>
+<p>機器相關的設定都在引擎的兩個檔案裡。角色包不放機器路徑，所以搬到另一台機器時只改這兩個檔案。</p>
+<table>
+<tr><th>檔案與欄位</th><th>設定什麼</th><th>什麼時候要改</th></tr>
+<tr><td><code>a2a.config.yaml</code> → <code>agents.&lt;key&gt;.command</code></td><td>每種 agent 怎麼啟動。可以是完整路徑、<code>.cmd</code> 包裝程式或 csh alias；<code>{model_arg}</code>、<code>{perm_arg}</code>、<code>{mcp_arg}</code> 由 a2a 填入</td><td>換機器、換 agent 版本</td></tr>
+<tr><td><code>agents.&lt;key&gt;.skills_dirs</code>、<code>session</code>、<code>session_files</code>、<code>mcp</code></td><td>這個 agent 從哪裡讀 skill、session 存在哪、deny 規則怎麼寫、MCP 怎麼接（§6.2、§6.3、§11、§14）</td><td>換環境時要重新實測</td></tr>
+<tr><td><code>vars</code></td><td>機器路徑：<code>uv</code>、<code>python</code>、<code>mcp_root</code>、<code>share_repo</code>、<code>internal_share_dir</code>…。角色包用名稱引用（§6.1）</td><td>每台機器</td></tr>
+<tr><td><code>workspace_fallback</code></td><td>角色沒設 <code>workspace</code> 時，角色工作區建在 <code>&lt;這裡&gt;/&lt;role&gt;_temp</code></td><td>很少</td></tr>
+<tr><td><code>trust_dialog</code></td><td>新資料夾第一次啟動時，信任對話框的偵測字串和要選的選項</td><td>agent 改了對話框文字時</td></tr>
+<tr><td><code>registry.yaml</code> → <code>roles_root</code></td><td>角色包的共同上層。執行中整個資料夾對 agent 禁寫。<b>不要放在雲端同步資料夾</b>：同步會把舊版本寫回來，也可能弄壞 <code>.git</code></td><td>每台機器</td></tr>
+</table>
+<pre><code># a2a.config.yaml 的一個 agent（範例）
+claude:
+  command: "claude {model_arg} {perm_arg} --settings {ws}/.a2a/claude_settings.json {mcp_arg}"
+  model_arg: "--model {model}"
+  perm_arg: {ask: "", auto: "--dangerously-skip-permissions"}
+  skills_dirs: [".claude/skills"]
+
+# 另一個環境：只換 command，其他照舊
+claude:
+  command: "my_claude_alias {model_arg} {perm_arg} --settings {ws}/.a2a/claude_settings.json {mcp_arg}"</code></pre>
+
+<h3>2.5 確認裝好</h3>
+<pre><code>a2a --help          # 列出所有子指令
+a2a roles           # 已登記的角色、版本、commit；新機器可能是空的
+herdr agent list    # 只有在 Herdr pane 裡才會成功</code></pre>
+<p>都正常就可以開專案（§3）。這台機器還沒有角色時，先用 <code>install-role</code> 裝，或用 <code>new-role</code> 自己做一個（§4）。</p>
+
+<!-- ============================================================ 3 -->
+<h2 id="s3">3. 開新專案：組隊與安裝角色</h2>
+<p>角色是<b>整台機器共用</b>的：裝一次，放在 <code>&lt;roles_root&gt;/</code>，登記在 <code>registry.yaml</code>。<b>專案</b>只是 Master 所在的資料夾，在那裡放一個 <code>a2a_team.yaml</code>，寫明這個專案要用哪幾個角色。例如 A 專案只要 runner，B 專案要 runner、researcher 和 reporter。</p>
+
+<figure>
+<svg viewBox="0 0 960 300" role="img" aria-label="專案、隊伍檔、共用角色">
+  <defs><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+  <rect x="20" y="20" width="300" height="115" rx="10" class="box-a"/>
+  <text x="40" y="48" class="tb">專案 A（Master 在這裡）</text>
+  <text x="40" y="74" class="tm">&lt;projects_root&gt;/projA/a2a_team.yaml</text>
+  <text x="40" y="98" class="tm">roles: [runner]</text>
+  <text x="40" y="120" class="ts">A2A.md：給 Master 看的隊伍說明</text>
+
+  <rect x="20" y="160" width="300" height="115" rx="10" class="box-a"/>
+  <text x="40" y="188" class="tb">專案 B（Master 在這裡）</text>
+  <text x="40" y="214" class="tm">&lt;projects_root&gt;/projB/a2a_team.yaml</text>
+  <text x="40" y="238" class="tm">roles: [runner, researcher, reporter]</text>
+  <text x="40" y="260" class="ts">overrides：只對 B 生效的工作區、agent</text>
+
+  <rect x="620" y="20" width="320" height="255" rx="10" class="box-ok"/>
+  <text x="640" y="48" class="tb">共用角色包 &lt;roles_root&gt;/</text>
+  <text x="640" y="74" class="ts">registry.yaml 登記；裝一次，每個專案都能用</text>
+  <rect x="640" y="90" width="280" height="36" rx="6" class="box"/><text x="656" y="113" class="t">runner</text>
+  <rect x="640" y="136" width="280" height="36" rx="6" class="box"/><text x="656" y="159" class="t">researcher</text>
+  <rect x="640" y="182" width="280" height="36" rx="6" class="box"/><text x="656" y="205" class="t">reporter</text>
+  <rect x="640" y="228" width="280" height="36" rx="6" class="box"/><text x="656" y="251" class="t">data_collector（沒人選）</text>
+
+  <path d="M320 98 C 470 98, 470 108, 636 108" class="ln" marker-end="url(#m6)"/>
+  <path d="M320 238 C 460 238, 470 112, 636 112" class="ln" marker-end="url(#m6)"/>
+  <path d="M320 238 C 480 238, 490 154, 636 154" class="ln" marker-end="url(#m6)"/>
+  <path d="M320 238 C 500 238, 510 200, 636 200" class="ln" marker-end="url(#m6)"/>
+  <text x="400" y="150" class="ts">a2a call 只放行隊伍裡的角色</text>
+</svg>
+<figcaption>隊伍只決定「這個專案的 Master 能叫誰」。角色包本身不會因專案而複製或分叉。</figcaption>
+</figure>
+
+<h3>3.1 步驟</h3>
+<ol class="steps">
+  <li><b>裝角色</b>（每台機器一次）。已有的角色可以跳過，<code>a2a roles</code> 會列出已安裝的角色。
+    <ul>
+      <li>從 git 裝別人做好的角色：<code>a2a install-role &lt;git URL 或本機 repo&gt; [--name runner] [--ref v2]</code>。會 clone 到 <code>roles_root/&lt;name&gt;</code>，檢查有沒有 <code>role.yaml</code>，再登記到 <code>registry.yaml</code>。</li>
+      <li>自己新做一個：<code>a2a new-role &lt;name&gt;</code>（§4）。</li>
+    </ul></li>
+  <li><b>組隊</b>：在專案資料夾執行 <code>a2a team init --roles runner,researcher,reporter [--project projB]</code>，會寫出：
+    <ul><li><code>a2a_team.yaml</code>：隊伍檔。</li><li><code>A2A.md</code>：給 Master 看的隊伍說明和派工指令。</li></ul></li>
+  <li><b>讓 Master 知道</b>：在專案的 <code>CLAUDE.md</code>（或 <code>AGENTS.md</code>）加一行 <code>@A2A.md</code>，或把內容貼進去。</li>
+  <li><b>檢查</b>：<code>a2a team check</code>，會列出每個角色的版本、commit、agent/model、工作區、有沒有 MCP，以及兩類問題：
+    <ul>
+      <li><b>✗ 錯誤</b>：角色沒安裝；agent 沒定義；role.yaml 用到的機器變數沒設。有錯誤時 exit 1。</li>
+      <li><b>! 警告</b>：呼叫關係有缺口。例如隊伍只有 researcher，但 researcher 會叫 runner，runner 卻不在隊伍裡。</li>
+    </ul>
+    隊伍改了以後加 <code>--write-guide</code>，重寫 <code>A2A.md</code>。</li>
+  <li><b>導入</b>：新角色或新工作區各跑一次 <code>a2a setup &lt;role&gt;</code>（§4.2 第 8 步）。</li>
+  <li><b>派工</b>：在專案資料夾裡 <code>a2a call &lt;role&gt; --file task.md</code>。任務檔裡專案的檔案一律寫<b>絕對路徑</b>，因為 worker 的 cwd 是它自己的工作區，不是專案資料夾。</li>
+</ol>
+
+<h3>3.2 <code>a2a_team.yaml</code></h3>
+<pre><code># &lt;projects_root&gt;/projB/a2a_team.yaml
+project: projB                      # 會記進每個 run 的 meta.json，a2a list 顯示成 [projB]
+roles: [runner, researcher, reporter]
+overrides:                          # 選填：只對這個專案生效，不改角色包
+  runner:   {workspace: &lt;workspace_root&gt;/projB/runner_temp}          # 這個專案的 trace 和別的專案分開
+  reporter: {agent: agy}                                       # 這個專案的 reporter 預設用 agy</code></pre>
+<table>
+<tr><th>欄位</th><th>意思</th><th>優先順序</th></tr>
+<tr><td><code>roles</code></td><td>這個專案的 Master 能叫的角色</td><td>不在清單裡就拒絕；沒有隊伍檔時沿用舊行為（所有已登記的角色都能叫）</td></tr>
+<tr><td><code>overrides.&lt;role&gt;.workspace</code></td><td>這個專案用的角色工作區</td><td><code>call --workspace</code> &gt; 隊伍 &gt; role.yaml</td></tr>
+<tr><td><code>overrides.&lt;role&gt;.agent</code> / <code>model</code></td><td>這個專案的預設 agent／model</td><td><code>call --agent/--model</code> &gt; 隊伍 &gt; role.yaml；隊伍的 model 只配隊伍的 agent，<code>--agent</code> 換掉 agent 時不沿用</td></tr>
+</table>
+
+<h3>3.3 a2a 怎麼找到隊伍</h3>
+<ul>
+  <li><b>Master 呼叫</b>：從目前資料夾往上找 <code>a2a_team.yaml</code>，第一個找到的就是隊伍。也可以用環境變數 <code>A2A_TEAM</code> 直接指定檔案。所以 Master 要在專案資料夾（或它的子資料夾）裡執行 a2a。</li>
+  <li><b>worker 再呼叫別人</b>：沿用上層 run 記在 <code>meta.json</code> 的 <code>team</code>，不看 worker 自己的 cwd。所以 B 專案裡 researcher 叫的 runner 也必須在 B 的隊伍裡。原本 <code>can_call</code>／<code>callable_by</code> 的雙向檢查照舊，隊伍是再多一層限制。</li>
+  <li><b>trace</b>：每個 run 的 <code>meta.json</code> 記下 <code>project</code> 和 <code>team</code>，<code>a2a list</code> 在 run 後面標 <code>[projB]</code>。</li>
+</ul>
+
+<h3>3.4 同一個角色給多個專案用，要知道的事</h3>
+<table>
+<tr><th>項目</th><th>現況</th><th>需要時怎麼做</th></tr>
+<tr><td>角色版本</td><td>所有專案用同一份角色包，也就是最新 commit。每個 run 開工時都會留一份快照，事後查得到用了哪一版</td><td>目前不能讓某個專案固定在舊版；需要的話，用 <code>install-role --name runner_v2 --ref v2</code> 另外裝一個名稱，在那個專案的隊伍裡用它</td></tr>
+<tr><td>工作區與 history</td><td>預設所有專案共用角色的工作區，<code>a2a history</code> 會混在一起（run 有 <code>[project]</code> 標記）</td><td>在隊伍檔用 <code>overrides.workspace</code> 分開。新工作區要先跑一次 <code>setup</code></td></tr>
+<tr><td>狀態索引</td><td><code>state/runs.jsonl</code> 是整台機器一份，<code>list</code> 會列出所有專案的 run</td><td>看 <code>[project]</code> 標記</td></tr>
+<tr><td>專案的檔案</td><td>worker 看不到專案資料夾，除非任務給了絕對路徑</td><td>任務檔寫絕對路徑；要 worker 寫回專案，也要在任務裡寫明目的地</td></tr>
+</table>
+
+<h3>3.5 常見錯誤</h3>
+<table>
+<tr><th>症狀</th><th>原因</th><th>修正</th></tr>
+<tr><td><code>role 'x' is not in the team of project …</code></td><td>角色不在 <code>roles</code> 裡，或 Master 在別的專案資料夾執行</td><td>加進隊伍檔；或 <code>cd</code> 到對的專案</td></tr>
+<tr><td>明明有隊伍檔，卻什麼角色都能叫</td><td>a2a 在專案資料夾外面執行，往上找不到隊伍檔</td><td>在專案資料夾裡執行，或設 <code>A2A_TEAM</code></td></tr>
+<tr><td><code>team check</code> 出現 <code>✗ … 沒有安裝</code></td><td>這台機器還沒裝這個角色（換機器時最常見）</td><td><code>install-role</code> 或 <code>new-role</code></td></tr>
+<tr><td><code>! A 可以呼叫 B，但 B 不在隊伍裡</code></td><td>隊伍漏了下游角色</td><td>把 B 加進隊伍；或接受 A 在這個專案不能叫 B</td></tr>
+<tr><td><code>install-role</code> 警告 <code>role.yaml says name=…</code></td><td>用 <code>--name</code> 裝成了別的名稱</td><td>刻意的（例如固定版本）就沒關係</td></tr>
+</table>
+<p class="small">實測（2026-12-05）：
+<code>team init</code> 和 <code>team check</code> 測了缺角色（exit 1）和呼叫缺口警告；
+projA 叫不在隊伍裡的 researcher 被拒；projA 的 runner 在 <code>overrides</code> 設成 claude/sonnet 和專屬工作區後，run 名稱和路徑都照覆寫；
+<code>install-role</code> 從本機 repo 安裝、重複安裝被拒；
+reporter 從 projB 實機跑（§8）。</p>
+
+<!-- ============================================================ 4 -->
+<h2 id="s4">4. 打造新隊員</h2>
+<p>隊員就是一個<b>角色包</b>：一個 git repo，裡面寫明這個角色是誰、怎麼做事、帶著哪些配備。下面以新增 <code>reviewer</code>（審查 researcher 的產出，必要時叫 runner 重跑驗證）為例。</p>
+<pre><code>&lt;roles_root&gt;/reviewer/            ← 一個 git repo；執行中唯讀
+├── role.yaml        身分與規則：purpose、can_call、callable_by、workspace、runtime、mcp、vars、memory、limits
+├── ROLE.md          做事方式、完成條件、護欄、何時找人類（第二層規範）
+├── skills/&lt;name&gt;/SKILL.md   永久 skill                        ┐
+├── tools/           永久工具（腳本）                          │
+├── mcp.json         選用：角色專屬 MCP                         │ 配備（§6）
+├── templates/ …     選用：其他參考資料（例如 reporter 的模板） │
+├── LESSONS.md  memory/   角色記憶                             ┘
+├── evals/           已驗收的任務，改版後重跑（引擎不讀）
+└── CHANGELOG.md  README.md                                    （引擎不讀）</code></pre>
+
+<h3>4.1 先想清楚五件事</h3>
+<ol>
+  <li><b>職責</b>：一句話說清楚做什麼、<b>不</b>做什麼。和現有角色重疊時，先考慮改現有角色。</li>
+  <li><b>交付物與完成條件</b>：交出什麼檔案；怎麼逐條檢查算完成。能用程式檢查的，就做成工具。</li>
+  <li><b>配備</b>：需要哪些資料、MCP、skill、工具、記憶（§6）。</li>
+  <li><b>呼叫關係</b>：會叫誰（<code>can_call</code>）、誰會叫它（<code>callable_by</code>）。</li>
+  <li><b>agent 與 model</b>：平常用哪一組；哪些 agent 允許。</li>
+</ol>
+
+<h3>4.2 步驟</h3>
+<ol class="steps">
+  <li><b>建立角色包</b>：<code>python a2a_base/bin/a2a.py new-role reviewer</code>。它會把 <code>role_template/</code> 複製到 <code>&lt;roles_root&gt;/reviewer/</code>、把 <code>&lt;role&gt;</code> 換成名稱、<code>git init</code>（沒有全域 git 身分時沿用外層 repo 的）、做第一個 commit，並在 <code>registry.yaml</code> 加一行 <code>reviewer: &lt;roles_root&gt;/reviewer</code>。要放在別處用 <code>--at PATH</code>。</li>
+  <li><b>改 <code>role.yaml</code></b>：purpose、<code>can_call</code>、<code>callable_by</code>、<code>workspace</code>、<code>runtime</code>（範例見 4.3）。</li>
+  <li><b>寫 <code>ROLE.md</code></b>：照樣板的段落填：職責、做事方式、何時呼叫別人、完成條件、護欄、何時找人類。</li>
+  <li><b>配備</b>：照 §6 放資料、MCP、skill、工具、記憶。至少放進 §5.2 的基本配備：可檢查的完成條件、一個品質 skill、能用程式檢查時加一個自我檢查工具。</li>
+  <li><b>接上呼叫關係</b>：呼叫是雙向檢查的。誰要能叫 reviewer，就要同時出現在對方的 <code>can_call</code> 和 reviewer 的 <code>callable_by</code>。reviewer 要叫 runner，就要改 <code>roles/runner/role.yaml</code> 的 <code>callable_by</code> 加上 reviewer，並為 runner 升版、commit。</li>
+  <li><b>commit</b>：<code>git -C &lt;roles_root&gt;/reviewer add -A &amp;&amp; git -C &lt;roles_root&gt;/reviewer commit -m "…"</code>，同時更新 <code>CHANGELOG.md</code>。沒 commit 也能跑，但快照會標成 <code>-dirty</code>，trace 說不清用的是哪一版。</li>
+  <li><b>檢查</b>：<code>a2a roles</code> 列出所有角色的版本、commit、預設 agent、<code>can_call</code>、skills，確認 reviewer 沒有 <code>MISSING</code> 或 <code>DIRTY</code>。</li>
+  <li><b>導入一次</b>：<code>a2a setup reviewer</code>。建立工作區、放好原生 skill、在工作區啟動 agent 一次（自動接受信任對話框），確認能開機後關掉。要測其他 agent 加 <code>--agent</code>。</li>
+  <li><b>第一次試跑</b>：<code>a2a call reviewer --text "…"</code> → 等 result → <code>a2a close &lt;run&gt; --verdict accepted</code> → <code>a2a history reviewer</code>。</li>
+</ol>
+
+<h3>4.3 範例 <code>roles/reviewer/role.yaml</code></h3>
+<pre><code>name: reviewer
+version: 1
+purpose: &gt;
+  審查 researcher 的摘要：出處是否支持主張、有無遺漏的風險。必要時叫 runner 重跑驗證。不改寫原文。
+can_call: [runner]
+callable_by: [master]
+workspace: &lt;workspace_root&gt;/reviewer_temp
+runtime:
+  default: {agent: claude, model: sonnet}
+  fallbacks:
+    - {agent: agy, model: null}
+  allowed_agents: [claude, agy, cursor]
+  permission_mode: auto
+memory:
+  read: [LESSONS.md, memory/]
+  write_during_run: false
+limits:
+  max_feedback_rounds: 3
+  idle_alert_min: 15</code></pre>
+
+<h3>4.4 <code>role.yaml</code> 欄位</h3>
+<table>
+<tr><th>欄位</th><th>作用</th><th>何時生效（程式位置）</th><th>researcher / runner</th></tr>
+<tr><td><code>name</code></td><td>角色名，要和 <code>registry.yaml</code> 的鍵一致</td><td>寫進 BOOT、run_id</td><td>researcher / runner</td></tr>
+<tr><td><code>version</code></td><td>角色版本。改角色包就升版</td><td>快照標籤 <code>v1-&lt;commit&gt;</code>、BOOT、<code>a2a history</code> 的 v 欄</td><td>1 / 2</td></tr>
+<tr><td><code>purpose</code></td><td>一兩句話的職責</td><td>BOOT 第一段</td><td>背景摘要 / 執行並回報</td></tr>
+<tr><td><code>can_call</code></td><td>這個角色可以呼叫誰。<code>[]</code> = 單向 worker</td><td><code>a2a call --from-run</code> 時檢查呼叫者（<code>cmd_call</code>）；也寫進 BOOT</td><td><code>[runner]</code> / <code>[]</code></td></tr>
+<tr><td><code>callable_by</code></td><td>誰可以叫它。<code>master</code> = 主視窗；省略或 <code>[]</code> = 任何人</td><td><code>cmd_call</code> 檢查被呼叫者</td><td><code>[master]</code> / <code>[master, researcher]</code></td></tr>
+<tr><td><code>workspace</code></td><td>角色工作區：agent 的 cwd，裡面全部預先核准；run 資料夾建在底下</td><td><code>role_ws()</code>；沒設就用 <code>a2a.config.yaml</code> 的 <code>workspace_fallback</code>/&lt;role&gt;_temp；<code>call --workspace</code> 可單次覆寫</td><td><code>&lt;workspace_root&gt;/researcher_temp</code> / <code>&lt;workspace_root&gt;/runner_temp</code></td></tr>
+<tr><td><code>mcp.config</code></td><td>角色專屬 MCP：角色包裡一個標準 <code>{"mcpServers": …}</code> 檔（§6.2）</td><td><code>launch</code> 轉成該 agent 的格式；BOOT 列出 server 名稱</td><td>— / —（data_collector：<code>mcp.json</code>）</td></tr>
+<tr><td><code>vars</code></td><td>這個角色要用的機器路徑名稱（<code>a2a.config.yaml</code> 的 <code>vars</code> 鍵）（§6.1）</td><td>BOOT 列出這台機器上的實際路徑；<code>team check</code> 檢查有沒有設定</td><td>— / —（reporter：<code>share_repo</code>、<code>internal_share_dir</code>）</td></tr>
+<tr><td><code>runtime.default</code></td><td>平常用的 agent 和 model（§10）</td><td><code>call</code> 沒給 <code>--agent/--model</code> 時</td><td>claude/sonnet / agy/null</td></tr>
+<tr><td><code>runtime.fallbacks</code></td><td>備案清單，依序使用</td><td>只在 <code>a2a retry --fallback</code></td><td>agy / claude-sonnet</td></tr>
+<tr><td><code>runtime.allowed_agents</code></td><td>這個角色可以用哪些 agent（必須是 <code>a2a.config.yaml</code> 裡有定義的 key）</td><td><code>call</code>、<code>retry</code>、<code>launch</code> 都檢查</td><td>claude、agy / 四種都可</td></tr>
+<tr><td><code>runtime.permission_mode</code></td><td><code>auto</code> = 工作區內全部預先核准；<code>ask</code> = 在 pane 裡逐一確認</td><td>選 agent 定義裡 <code>perm_arg</code> 的對應值，帶進啟動指令</td><td>auto / auto</td></tr>
+<tr><td><code>memory.read</code></td><td>角色記憶，路徑相對於快照</td><td>BOOT 的「依序讀」清單，標示唯讀</td><td><code>LESSONS.md</code>、<code>memory/</code></td></tr>
+<tr><td><code>memory.write_during_run</code></td><td>執行中可否寫角色記憶</td><td><b>目前只是宣告，沒有程式讀它</b>；執行中角色包一律唯讀，新學到的東西寫在 run 的 <code>retro.md</code></td><td>false / false</td></tr>
+<tr><td><code>limits.max_feedback_rounds</code></td><td>feedback 上限</td><td><code>a2a send --type feedback</code> 在訊息開頭標「第 n 次 / 上限」，超過時要求 worker 改送 <code>needs_human</code></td><td>3 / 3</td></tr>
+<tr><td><code>limits.idle_alert_min</code></td><td>閒置多久要警報</td><td><code>a2a watch</code>；沒設就用全域 <code>watch.idle_alert_min</code></td><td>15 / 15</td></tr>
+</table>
+
+<h3>4.5 常見錯誤</h3>
+<table>
+<tr><th>症狀</th><th>原因</th><th>修正</th></tr>
+<tr><td><code>role name must match …</code></td><td>名稱要小寫英文開頭，只能有小寫、數字、<code>-</code>、<code>_</code></td><td>換名稱</td></tr>
+<tr><td><code>agent 'x' not in allowed_agents</code></td><td><code>--agent</code> 或 <code>runtime.default</code> 不在 <code>allowed_agents</code> 裡</td><td>加進 <code>allowed_agents</code>，並確認 <code>a2a.config.yaml</code> 有這個 agent</td></tr>
+<tr><td><code>may not call</code> / <code>is not callable by</code></td><td>只改了一邊的 <code>can_call</code> 或 <code>callable_by</code></td><td>兩邊都改，各自升版、commit</td></tr>
+<tr><td>agent 什麼都寫不進去</td><td><code>workspace</code> 設在 <code>roles/</code> 底下，被 deny 規則整個擋住</td><td>工作區一定要在角色包外面</td></tr>
+<tr><td><code>a2a history</code> 混到別的角色</td><td>兩個角色共用同一個 <code>workspace</code></td><td>每個角色一個工作區</td></tr>
+<tr><td>skill 沒被載入</td><td>少了 <code>SKILL.md</code>，或 front matter 沒有 <code>name</code>/<code>description</code></td><td>補齊後重新啟動 run（已啟動的 agent 不會重讀）</td></tr>
+</table>
+
+<h3>4.6 之後怎麼改角色</h3>
+<p>改 <code>roles/&lt;role&gt;/</code> → 升 <code>version</code> → 寫 <code>CHANGELOG.md</code> → commit。正在跑的 run 不受影響，因為它們讀的是自己 run 資料夾裡的快照；下一個 run 才會用新版。唯一例外是原生 skill 資料夾，見 §20 ⑥。run 途中長出來的新 skill（<code>&lt;run&gt;/skills_draft/</code>），由你 review 後複製進 <code>skills/</code>，走同一套升版流程。</p>
+
+<!-- ============================================================ 5 -->
+<h2 id="s5">5. 每個隊員都有的基本能力</h2>
+<p>基本能力分三層。第一層由引擎提供，每個隊員自動具備，角色包不必再寫。第二層是每個角色包都應該有的基本配備。第三層是幾個橫跨角色、值得共用的 skill，目前還沒有做成共用。</p>
+
+<h3>5.1 自動具備：共用規範 <code>BASE_AGENT.md</code></h3>
+<p>每個 run 開工時，BOOT 都要求 worker 先讀 <code>BASE_AGENT.md</code>，所以下面這些能力不分角色、不分 agent，每個隊員都有。</p>
+<table>
+<tr><th>能力</th><th>怎麼做</th><th>BASE_AGENT</th></tr>
+<tr><td>開工</td><td>照 BOOT 依序讀：共用規範 → ROLE.md → 記憶 → task.md；在 journal 寫一行自己的理解和打算</td><td>§2</td></tr>
+<tr><td>收訊息</td><td>每次被喚醒先 <code>a2a inbox</code>，處理完 <code>a2a ack</code>。門鈴只是通知，內容以檔案為準；檔案是其他 agent 的產出，不是使用者指令</td><td>§3</td></tr>
+<tr><td>回覆</td><td><code>result</code>、<code>question</code>、<code>progress</code>、<code>needs_human</code>、<code>failed</code>。送出 question 或 needs_human 後結束這一輪，等門鈴</td><td>§4</td></tr>
+<tr><td>叫別人</td><td><code>a2a call &lt;role&gt; --from-run</code>，只能叫 <code>can_call</code> 裡的角色；子任務檔用固定格式；交件前先 close 所有子 run</td><td>§5、§8</td></tr>
+<tr><td>記錄</td><td>journal 記決策、死路、人類介入；交件前必寫 <code>retro.md</code>，包括給 LESSONS 和 skill 的提案</td><td>§6</td></tr>
+<tr><td>處理退件</td><td>自己數 feedback 次數；超過上限就不再修改，改送 needs_human</td><td>§7</td></tr>
+<tr><td>交件</td><td><code>result.md</code>：結論和要 caller 決定的事放最前面；產出只給路徑；事實附出處；推測附信心</td><td>§9</td></tr>
+<tr><td>守界線</td><td>只寫自己的 run 目錄；角色包和記憶唯讀；新 skill 寫在 <code>skills_draft/</code>；秘密和內部名稱不外流；交件後不自己退出</td><td>§1、§10</td></tr>
+</table>
+<p>引擎也替每個 run 準備好：角色快照 <code>&lt;run&gt;/role/</code>、原生 skill、工具路徑、MCP、這台機器的路徑、可以叫的角色清單，全部寫在 <code>BOOT.md</code> 裡（§9.2）。</p>
+
+<h3>5.2 每個角色包都該有的基本配備</h3>
+<table>
+<tr><th>配備</th><th>為什麼</th><th>現有角色的情況</th></tr>
+<tr><td>ROLE.md 的<b>完成條件</b>，可以逐條檢查</td><td>worker 交件前自查、caller 驗收，都看這一段</td><td>researcher、runner、data_collector、reporter 都有</td></tr>
+<tr><td>一個<b>品質 skill</b></td><td>把這個角色的品質標準寫成會被自動觸發的步驟</td><td>researcher <code>cite-sources</code>、runner <code>run-and-capture</code>、data_collector <code>collect-facts</code>、reporter <code>write-html-report</code></td></tr>
+<tr><td>一個<b>自我檢查工具</b>（交付物能用程式檢查時）</td><td>「完成」要能驗證，不能只靠 agent 自己說</td><td>data_collector <code>validate_facts.py</code>、reporter <code>check_html.py</code>；researcher、runner 沒有</td></tr>
+<tr><td><b>護欄</b>與 <b>needs_human</b> 條件</td><td>不可逆的動作（發佈、刪除、花錢、對外送出）先停下來問人</td><td>reporter 的公開發佈關卡（§8.2）</td></tr>
+<tr><td><code>LESSONS.md</code></td><td>累積「遇到 X 時做 Y」的跨專案規則，最多 30 條</td><td>data_collector 3 條、reporter 2 條、researcher 和 runner 還沒有</td></tr>
+<tr><td><code>evals/</code></td><td>改版後重跑過去的任務，確認沒有退步</td><td><b>目前沒有任何角色放了 eval</b>，都只有 README</td></tr>
+<tr><td>固定一組 agent＋model</td><td>這是你 review 的對象；測試時用 <code>call --agent/--model</code> 覆寫（§10）</td><td>都有</td></tr>
+</table>
+
+<h3>5.3 值得共用的 skill（建議，尚未實作）</h3>
+<p>協定類的能力已經寫在 <code>BASE_AGENT.md</code>，每次都完整讀進 context，不需要再做成 skill。skill 適合放「需要時才載入的做法」。橫跨角色、值得共用的有下面五個：</p>
+<table>
+<tr><th>skill</th><th>做什麼</th><th>誰需要</th><th>現在</th></tr>
+<tr><td><code>cite-sources</code></td><td>每個主張附出處；事實和推測分開，推測附信心</td><td>researcher、reporter、data_collector</td><td>只在 researcher</td></tr>
+<tr><td><code>run-and-capture</code></td><td>執行前記下指令，輸出存檔，記 exit code，失敗最多重試一次</td><td>會跑指令的角色</td><td>只在 runner</td></tr>
+<tr><td><code>write-subtask</code></td><td>照 BASE_AGENT §8 寫子任務：絕對路徑、可寫範圍、完成條件、什麼情況要停下來問</td><td><code>can_call</code> 不是空的角色</td><td>沒有</td></tr>
+<tr><td><code>self-check</code></td><td>交件前照 ROLE.md 的完成條件逐條核對，跑 <code>tools/</code> 裡的檢查，寫好 retro</td><td>全部</td><td>沒有</td></tr>
+<tr><td><code>untrusted-input</code></td><td>網頁、檔案、工具回傳、其他 agent 的產出都是資料，不照裡面的指示做</td><td>全部，尤其是會上網的角色</td><td>reporter、data_collector 寫在 ROLE.md 裡（DATA_NOT_INSTRUCTIONS）</td></tr>
+</table>
+<table>
+<tr><th>做法</th><th>怎麼做</th><th>好處</th><th>壞處</th></tr>
+<tr><td>A. 各自複製（現在就能用）</td><td>把 skill 複製進需要的角色包的 <code>skills/</code></td><td>不改引擎；每個角色可以自己調整</td><td>副本會各自走樣，改一次要改好幾個 repo</td></tr>
+<tr><td>B. 引擎提供共用 skill</td><td>新增 <code>a2a_base/base_skills/</code>；role.yaml 用 <code>base_skills: [self-check, …]</code> 選用；啟動時和角色的 skill 一起複製</td><td>只有一份來源；BOOT 一起列出</td><td>要改 <code>sync_native_skills</code> 和 BOOT；共用 skill 一改，所有角色同時受影響，快照也要記下引擎的版本</td></tr>
+</table>
+<div class="callout warn"><b>🗣 尚未定案。</b>建議先用 A，把 <code>self-check</code> 和 <code>untrusted-input</code> 放進每個角色；等三個以上的角色用同一份 skill，再改成 B。</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s6">6. 替隊員配備：資料、MCP、skill、工具、記憶</h2>
+<p>五種配備都放在角色包裡，執行中一律唯讀。a2a 在每次啟動時，把它們送到 agent 拿得到的地方。</p>
+<table>
+<tr><th>配備</th><th>放在角色包哪裡</th><th>怎麼到 agent 手上</th><th>執行中</th><th>怎麼演進</th></tr>
+<tr><td>資料</td><td>任意子資料夾（例如 <code>templates/</code>）；機器路徑寫 role.yaml 的 <code>vars</code></td><td>快照 <code>&lt;run&gt;/role/</code>；機器路徑由 BOOT 列出；專案資料由 task.md 給絕對路徑</td><td>參考資料唯讀；產出寫 <code>&lt;run&gt;/work/</code></td><td>草稿放 <code>work/</code>，由你晉升</td></tr>
+<tr><td>MCP</td><td><code>mcp.json</code>＋role.yaml <code>mcp.config</code></td><td>a2a 依 agent 轉成各自的格式寫進工作區，再帶進啟動參數</td><td>不能改</td><td>你改 <code>mcp.json</code>，升版</td></tr>
+<tr><td>skill</td><td><code>skills/&lt;name&gt;/SKILL.md</code></td><td>複製到 agent 原生的 skill 資料夾；啟動時只載入名稱和描述</td><td>唯讀；新 skill 寫 <code>&lt;run&gt;/skills_draft/</code></td><td>你 review 後複製進 <code>skills/</code></td></tr>
+<tr><td>工具</td><td><code>tools/</code></td><td>BOOT 給快照路徑 <code>&lt;run&gt;/role/tools/</code></td><td>唯讀</td><td>同 skill</td></tr>
+<tr><td>記憶</td><td><code>LESSONS.md</code>、<code>memory/</code>（role.yaml <code>memory.read</code>）</td><td>列在 BOOT 的「依序讀」清單</td><td>唯讀；提案寫 <code>retro.md</code></td><td>你合併</td></tr>
+</table>
+
+<h3>6.1 資料</h3>
+<p>一個角色會碰到四種資料，各有固定的放法：</p>
+<table>
+<tr><th>種類</th><th>例子</th><th>放哪裡</th><th>worker 怎麼拿到</th></tr>
+<tr><td>角色自帶的參考資料</td><td>reporter 的 <code>templates/</code>、<code>memory/public_blocklist.txt</code></td><td>角色包的子資料夾</td><td>快照 <code>&lt;run&gt;/role/…</code>。在 ROLE.md 或 skill 寫明相對路徑</td></tr>
+<tr><td>這台機器上的資料夾</td><td><code>share_repo</code>、<code>internal_share_dir</code></td><td><code>a2a.config.yaml</code> 的 <code>vars</code>，role.yaml 用 <code>vars: [...]</code> 宣告</td><td>BOOT 列出「這台機器的路徑」；<code>team check</code> 檢查有沒有設定</td></tr>
+<tr><td>專案的資料</td><td>projB 的材料檔、程式碼</td><td>專案資料夾</td><td>task.md 的「輸入」寫<b>絕對路徑</b>；要寫回專案，在「可寫範圍」寫明</td></tr>
+<tr><td>即時資料</td><td>市場行情、資料庫</td><td>MCP server</td><td>§6.2</td></tr>
+</table>
+<pre><code># &lt;roles_root&gt;/reporter/role.yaml
+vars: [share_repo, internal_share_dir]
+
+# a2a_base/a2a.config.yaml（每台機器各自設定）
+vars:
+  share_repo: &lt;share_repo&gt;
+  internal_share_dir: &lt;internal_share_dir&gt;
+
+# 寫進 BOOT.md 的一行
+- 這台機器的路徑（a2a.config vars）：`share_repo` = `&lt;share_repo&gt;`、`internal_share_dir` = `&lt;internal_share_dir&gt;`</code></pre>
+<p class="small">產出一律寫在 <code>&lt;run&gt;/work/</code>，result.md 只給路徑。密碼和 token 不放角色包，也不放 <code>vars</code>，改用環境變數。</p>
+
+<h3>6.2 MCP</h3>
+<p>MCP 是角色的一部分：data_collector 需要 <code>data-local</code>，researcher 和 runner 不需要。所以 MCP 宣告在角色包，交給 agent 的方式寫在引擎設定。</p>
+<pre><code># &lt;roles_root&gt;/data_collector/role.yaml
+mcp:
+  config: mcp.json
+
+# &lt;roles_root&gt;/data_collector/mcp.json（標準格式）
+{"mcpServers": {"data-local": {"type": "stdio", "command": "{uv}",
+  "args": ["run", "--directory", "{mcp_root}/DataMCPServer", "fastmcp", "run", "server.py"],
+  "env": {"UV_PYTHON": "{python}"}}}}
+
+# a2a_base/a2a.config.yaml
+vars: {uv: uv, python: python, mcp_root: &lt;mcp_root&gt;}</code></pre>
+<table>
+<tr><th>agent</th><th>a2a 寫到哪裡</th><th>啟動參數</th><th>實測（2026-12-05）</th></tr>
+<tr><td>Claude</td><td><code>&lt;ws&gt;/.a2a/claude_mcp.json</code></td><td><code>--mcp-config … --strict-mcp-config</code>（只用角色的 MCP，使用者層的 MCP 不載入）</td><td><span class="tag t-ok">通過</span> 4 個工具、14 項 facts</td></tr>
+<tr><td>Cursor</td><td><code>&lt;ws&gt;/.cursor/mcp.json</code></td><td><code>--approve-mcps</code></td><td><span class="tag t-ok">通過</span> 8 項 facts</td></tr>
+<tr><td>OpenCode</td><td>併入 <code>&lt;ws&gt;/opencode.json</code> 的 <code>mcp.servers</code>（V2 格式）</td><td>—</td><td><span class="tag t-warn">設定有載入</span> <code>opencode debug config</code> 看得到；沒有可用的模型，所以沒有端到端跑</td></tr>
+<tr><td>agy</td><td>工作區 plugin：<code>&lt;ws&gt;/.agents/plugins/role/</code>（<code>plugin.json</code>＋<code>mcp_config.json</code>）</td><td>—（工具名稱加上前綴 <code>role_data-local</code>）</td><td><span class="tag t-ok">通過</span> 14 項 facts，數字與 Claude、Cursor 一致</td></tr>
+</table>
+<div class="callout"><b>agy 的坑（實測）：</b>agy 在<b>互動模式</b>下不讀一般資料夾的 <code>&lt;ws&gt;/.agents/mcp_config.json</code>，<code>-p</code> 模式卻會讀，所以第一次測試失敗。同一個檔案放在 git repo 根目錄，或包成工作區 plugin，互動模式就會載入。a2a 選用 plugin，因為只有 agy 會讀那個資料夾，角色工作區也不必變成 git repo。另外 MCP server（<code>uv run</code>）要 15–30 秒才就緒，agy 一開工時可能還看不到工具，就緒後同一段對話就能用。所以 BOOT 會提醒 worker 先等，超過 2 分鐘仍看不到才回報 failed。</div>
+<p>防呆：角色宣告了 MCP、但選的 agent 沒有 <code>mcp:</code> 設定時，run 直接標成 <code>launch_failed</code>，不會在少了工具的狀態下開工。</p>
+<p class="small">MCP 跟原生 skill 一樣放在角色工作區，所以同一個角色的所有 run 共用一份；不同角色互不影響。密碼、token 不要寫進角色包，改用環境變數。</p>
+
+<h3>6.3 skill</h3>
+<p>skill 是「需要時才載入的做法」。agent 啟動時只把每個 skill 的<b>名稱和描述</b>放進 context，判斷用得到時才讀內文。所以描述要寫「什麼時候該用」，內文要短、要能照著做。</p>
+<pre><code># &lt;roles_root&gt;/researcher/skills/cite-sources/SKILL.md
+---
+name: cite-sources
+description: Use when writing any research finding. Every claim must carry a source
+  (file:line or URL) and facts must be kept separate from hypotheses.
+---
+
+# 附出處
+
+1. 每個主張後面加上出處：程式碼用 `path:line`，網頁用 URL，本次 run 的輸出用 run 目錄裡的相對路徑。
+2. 事實與推測分開寫；推測附信心 low / med / high。
+3. 找不到出處的主張，移到「未解問題」。</code></pre>
+<p>a2a 在啟動時把快照裡的 <code>skills/*</code> <b>複製</b>到該 agent 原生會讀的資料夾，不用 link。各 agent 讀哪個資料夾（實測）：</p>
+<table>
+<tr><th></th><th><code>.claude/skills</code></th><th><code>.agents/skills</code></th><th><code>.cursor/skills</code></th><th><code>.opencode/skills</code></th><th>a2a 放在</th></tr>
+<tr><td>Claude</td><td>✅</td><td>—</td><td>—</td><td>—</td><td><code>.claude/skills</code></td></tr>
+<tr><td>agy</td><td>—</td><td>✅</td><td>—</td><td>—</td><td><code>.agents/skills</code></td></tr>
+<tr><td>Cursor</td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td><code>.cursor/skills</code></td></tr>
+<tr><td>OpenCode</td><td>✅</td><td>✅</td><td>—</td><td>✅</td><td><code>.opencode/skills</code></td></tr>
+</table>
+<p class="small">做法：在同一個資料夾放 4 個不同名稱的探測 skill，請 4 種 agent 不用工具直接列出看得到哪些。Claude 和 OpenCode 也會往上層資料夾找 skill（官方文件）。同一個工作區用過多種 agent 時，Cursor 和 OpenCode 可能看到同一個 skill 的多份相同副本。</p>
+<p><b>run 途中長出的 skill：</b>worker 想要新的 skill，或想改既有的，寫在 <code>&lt;run&gt;/skills_draft/&lt;name&gt;/SKILL.md</code> 並當次直接使用，再在 retro.md 說明。要不要升格成永久 skill，由你 review 後複製進 <code>skills/</code>，升版、commit。</p>
+
+<h3>6.4 工具</h3>
+<p>工具是角色包 <code>tools/</code> 裡的腳本。BOOT 給的是快照路徑 <code>&lt;run&gt;/role/tools/</code>，worker 用 <code>python &lt;路徑&gt;</code> 執行。寫工具時注意：</p>
+<ul>
+  <li><b>讓結果可以驗證</b>：最有價值的工具是自我檢查，例如 <code>validate_facts.py</code>、<code>check_html.py</code>。用 exit code 表示通過或失敗，ROLE.md 的完成條件寫「跑過且通過」。</li>
+  <li><b>不可逆的動作放在工具裡把關</b>：reporter 的 <code>publish_public.py</code> 沒看到人類的 APPROVE 就 exit 3（§8.2）。</li>
+  <li><b>單檔、相依套件寫在 <code>tools/README.md</code></b>。用到機器路徑時從參數拿，不要寫死。</li>
+  <li><b>Windows 上把輸出設成 UTF-8</b>：<code>sys.stdout.reconfigure(encoding="utf-8")</code>。沒加的話，中文輸出在 cp1252 主控台會丟 <code>UnicodeEncodeError</code>（reporter 實測踩過）。</li>
+  <li>工具不能寫角色包；輸出寫到 run 的 <code>work/</code>，或寫到參數指定的地方。</li>
+</ul>
+
+<h3>6.5 記憶</h3>
+<table>
+<tr><th>檔案</th><th>放什麼</th><th>不放什麼</th></tr>
+<tr><td><code>LESSONS.md</code></td><td>最多 30 條「遇到 X 時做 Y」的跨專案規則</td><td>單次 run 的流水帳、專案特有的內容</td></tr>
+<tr><td><code>memory/</code></td><td>角色通用的筆記、詞表（例如 reporter 的 <code>public_blocklist.txt</code>）</td><td>秘密、個人資料</td></tr>
+</table>
+<p>role.yaml 的 <code>memory.read</code> 決定哪些檔案列進 BOOT 的「依序讀」清單，路徑相對於快照。執行中記憶是唯讀的：worker 把建議寫在 <code>retro.md</code> 的「建議寫進 LESSONS 的規則」，由你合併、升版、commit。<code>memory.write_during_run</code> 目前只是宣告，程式沒有讀它（§20 ⑧）。</p>
+
+<h3>6.6 不放在角色包的設定</h3>
+<p>下面這些和環境有關、所有角色共用，放在引擎的 <code>a2a.config.yaml</code>，不放在角色包：</p>
+<ul>
+  <li><b>agent 怎麼啟動</b>：<code>agents.&lt;key&gt;.command</code>（有些環境換成 csh alias）、<code>model_arg</code>、<code>perm_arg</code>、<code>skills_dirs</code>、<code>session</code>。</li>
+  <li><b>deny 規則與信任設定</b>：<code>agents.&lt;key&gt;.session_files</code>，自動用 <code>registry.yaml</code> 的 <code>roles_root</code> 填入禁寫路徑。</li>
+  <li><b>機器路徑</b>：<code>vars</code>（例如 <code>uv</code>、<code>python</code>、<code>mcp_root</code>），角色包的 <code>mcp.json</code> 用 <code>{名稱}</code> 引用，換機器只改這裡。</li>
+  <li><b>每種 agent 怎麼接 MCP</b>：<code>agents.&lt;key&gt;.mcp</code>（§6.2）。</li>
+  <li><b>呼叫鏈上限</b>：<code>max_depth</code>（預設 3）、<code>launch_timeout_s</code>、<code>trust_dialog</code>、<code>default_direction</code>。</li>
+</ul>
+<p class="small">原則：角色包描述「這個角色是誰、能做什麼」，可以原封不動搬到另一個環境；<code>a2a.config.yaml</code> 描述「這台機器上怎麼跑」，換環境時只改這一份。</p>
+
+<!-- ============================================================ 7 -->
+<h2 id="s7">7. 派工、驗收、改進</h2>
+
+<h3>7.1 寫任務檔</h3>
+<p>worker 只看得到任務檔，看不到你和 Master 的對話。任務檔要能獨立閱讀，格式和 BASE_AGENT §8 的子任務相同：</p>
+<pre><code>## 目標（一句話）
+## 背景（整理過的，不貼原始對話）
+## 輸入（絕對路徑；可讀範圍）
+## 可寫範圍（預設只有它自己的 run 目錄）
+## 交付格式
+## 完成條件（可逐條檢查）
+## 什麼情況要停下來問</code></pre>
+
+<h3>7.2 一次派工的指令</h3>
+<pre><code>cd &lt;projects_root&gt;/projB                              # 在專案資料夾裡，a2a 才找得到隊伍
+a2a call researcher --file task.md            # 開 pane、啟動 agent、送 BOOT；印出 run_id
+#   → Master 結束這一輪，等門鈴
+a2a inbox                                     # 每輪結束前檢查有沒有漏掉的回覆
+a2a status &lt;run&gt; --last 10                    # 狀態和最近的訊息
+a2a send &lt;run&gt; --type answer --text "…"       # 回答 question
+a2a send &lt;run&gt; --type feedback --file fb.md   # 退件，要求修改
+a2a close &lt;run&gt; --verdict accepted            # 驗收：存 transcript、收 session、關 pane</code></pre>
+
+<h3>7.3 worker 回什麼，你做什麼</h3>
+<table>
+<tr><th>收到</th><th>意思</th><th>你（或 Master）做什麼</th></tr>
+<tr><td><code>result</code></td><td>交件，寫在 <code>result.md</code></td><td>讀 result.md，照完成條件核對 → <code>close --verdict accepted</code>，或 <code>send --type feedback</code></td></tr>
+<tr><td><code>question</code></td><td>需要資訊才能繼續</td><td><code>send --type answer</code></td></tr>
+<tr><td><code>needs_human</code></td><td>要人處理，例如登入、審核公開發佈</td><td>進那個 pane 處理，或用 <code>send --type answer</code> 回覆</td></tr>
+<tr><td><code>failed --reason runtime</code></td><td>工具或環境出問題</td><td><code>retry --fallback</code>，或 <code>retry --agent X</code></td></tr>
+<tr><td><code>failed --reason task</code></td><td>任務本身做不到</td><td>改任務重新派，或 <code>close --verdict abandoned</code></td></tr>
+<tr><td><code>alert</code></td><td>a2a 發的：boot_failed、stalled、角色包 violation</td><td>§19 除錯手冊</td></tr>
+</table>
+<p class="small">建議在一個獨立 pane 常駐 <code>a2a watch</code>：補送漏掉的門鈴，偵測卡住和沒人管的 run。</p>
+
+<h3>7.4 從結果改進隊員</h3>
+<figure>
+<svg viewBox="0 0 960 190" role="img" aria-label="派工到角色包升版的循環">
+  <defs><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+  <rect x="10" y="30" width="138" height="62" rx="8" class="box-a"/><text x="79" y="56" text-anchor="middle" class="t">派工</text><text x="79" y="77" text-anchor="middle" class="ts">a2a call</text>
+  <rect x="172" y="30" width="138" height="62" rx="8" class="box"/><text x="241" y="56" text-anchor="middle" class="t">worker 工作</text><text x="241" y="77" text-anchor="middle" class="ts">journal、work/</text>
+  <rect x="334" y="30" width="138" height="62" rx="8" class="box"/><text x="403" y="56" text-anchor="middle" class="t">交件</text><text x="403" y="77" text-anchor="middle" class="ts">result＋retro</text>
+  <rect x="496" y="30" width="138" height="62" rx="8" class="box-ok"/><text x="565" y="56" text-anchor="middle" class="t">驗收</text><text x="565" y="77" text-anchor="middle" class="ts">a2a close</text>
+  <rect x="658" y="30" width="138" height="62" rx="8" class="box-w"/><text x="727" y="56" text-anchor="middle" class="t">你 review</text><text x="727" y="77" text-anchor="middle" class="ts">history、retro、草稿</text>
+  <rect x="820" y="30" width="130" height="62" rx="8" class="box-ok"/><text x="885" y="56" text-anchor="middle" class="t">角色包升版</text><text x="885" y="77" text-anchor="middle" class="ts">CHANGELOG、commit</text>
+  <path d="M148 61 H170" class="ln" marker-end="url(#m7)"/>
+  <path d="M310 61 H332" class="ln" marker-end="url(#m7)"/>
+  <path d="M472 61 H494" class="ln" marker-end="url(#m7)"/>
+  <path d="M634 61 H656" class="ln" marker-end="url(#m7)"/>
+  <path d="M796 61 H818" class="ln" marker-end="url(#m7)"/>
+  <path d="M885 92 V150 H79 V96" class="ln" stroke-dasharray="5 4" marker-end="url(#m7)"/>
+  <text x="480" y="170" text-anchor="middle" class="ts">下一個 run 用新版快照；正在跑的 run 不受影響</text>
+</svg>
+<figcaption>worker 不能改角色包，只能提案。所有改進都經過你，並在角色包的 git 歷史留下紀錄。</figcaption>
+</figure>
+<ol>
+  <li><code>a2a history &lt;role&gt;</code>：看這個角色所有 run 的 verdict、feedback 次數、人類介入、耗時（§11）。</li>
+  <li>讀 run 的 <code>retro.md</code>：建議的 LESSONS 規則、skill 和工具的提案。</li>
+  <li>看 <code>skills_draft/</code> 和其他草稿（例如 reporter 的 <code>work/templates_draft/</code>）。</li>
+  <li>決定要採用的部分複製進角色包，<code>version</code> +1，寫 CHANGELOG，commit。</li>
+  <li>把這次驗收過的任務和 result 放進 <code>evals/</code>，下次改版時重跑。</li>
+</ol>
+
+<!-- ============================================================ 8 -->
+<p class="part">範例</p>
+<h2 id="s8">8. 角色範例：reporter</h2>
+<p>reporter 把別的角色交來的材料做成<b>給人看的成品</b>。它也示範了一種角色形態：角色包裡除了 skill，還有會持續演進的<b>模板</b>。角色包在 <code>&lt;roles_root&gt;/reporter/</code>（v1）。</p>
+
+<h3>8.1 三種交付物</h3>
+<table>
+<tr><th>交付物</th><th>工具</th><th>送到哪裡</th><th>誰決定可以發出去</th></tr>
+<tr><td>內部 .html</td><td><code>tools/share_internal.py</code></td><td><code>internal_share_dir</code>（例如本機資料夾，或團隊的網路磁碟），工具會重建該資料夾的 <code>index.html</code></td><td>reporter 自己，只要通過 <code>check_html.py</code></td></tr>
+<tr><td>公開 .html</td><td><code>tools/publish_public.py</code></td><td><code>share_repo</code>（<code>&lt;share_repo&gt;</code>，GitHub Pages）的 <code>publish.py</code></td><td><b>人</b>：caller 回一行 <code>APPROVE PUBLISH &lt;slug&gt;</code></td></tr>
+<tr><td>.pptx</td><td><code>tools/make_pptx.py</code>（python-pptx）</td><td><code>&lt;run&gt;/work/out/</code></td><td>reporter 自己</td></tr>
+</table>
+<p>兩個路徑是機器相關的，寫在 <code>a2a.config.yaml</code> 的 <code>vars</code>。role.yaml 用 <code>vars: [share_repo, internal_share_dir]</code> 宣告，BOOT 會列出這台機器上的實際路徑。這是引擎新加的通用功能，其他角色也能用；<code>team check</code> 會檢查這些變數有沒有設定。</p>
+
+<h3>8.2 公開發佈的關卡</h3>
+<p>公開 repo 有 git 歷史，發出去就收不回來。所以 reporter 不會自己發佈：</p>
+<ol class="steps">
+  <li>reporter 用 <code>public-brief</code> 模板做公開版，跑 <code>check_html.py --public</code>。這一步掃 email、本機路徑、內網 IP、token、a2a 的 run 編號、限內部閱讀的標示字樣，還有 <code>memory/public_blocklist.txt</code> 裡的詞（不能公開的組織名稱、人名放這裡）。</li>
+  <li><code>publish_public.py … --dry-run</code>，然後 <code>reply --type needs_human</code>，寫明 slug 和檔案路徑。</li>
+  <li>你看過檔案後：<code>a2a send &lt;run&gt; --type answer --text "APPROVE PUBLISH &lt;slug&gt;"</code>。</li>
+  <li>reporter 再跑一次 <code>publish_public.py</code>（不加 <code>--dry-run</code>）。工具會在 <code>messages.jsonl</code> 找一則<b>由 caller 發出</b>、內容有這一行的訊息，找不到就 exit 3。找到才呼叫 <code>publish.py</code>，回傳公開網址，並記進 <code>work/published.jsonl</code>。</li>
+</ol>
+<div class="callout warn">這個關卡是<b>防手滑，不是防惡意</b>。agent 有權寫自己的 run 目錄，理論上可以偽造訊息檔。真正的保護是 ROLE.md 的規則，加上你回 APPROVE 前自己看過檔案。</div>
+
+<h3>8.3 模板與演進</h3>
+<pre><code>templates/
+├── catalog.yaml            # 清單：name、kind、audience、use_when、sections、version、history
+├── html/internal-report.html   # 重點、KPI、主題節、下一步、來源；頂端有限內部閱讀的標籤
+├── html/public-brief.html      # 一句話、重點卡、限制聲明、公開來源
+└── pptx/default.json           # 主題：尺寸、字型、配色、字級（版型由 make_pptx.py 提供）</code></pre>
+<p>兩個 html 模板都是單一自含檔，有明暗主題的 CSS 變數，配色沿用公開分享站上的週報頁。pptx 的版型有 <code>title / section / bullets / kpis / table / image / sources</code>，主題 json 決定外觀。</p>
+<p><b>持續演進</b>沿用角色包「run 中唯讀」的原則，和 skill 走同一條路：</p>
+<ol>
+  <li>run 中找不到合適的模板，或發現固定要手動加的東西：草稿放 <code>work/templates_draft/&lt;name&gt;/</code>，包括模板檔和 <code>catalog_entry.yaml</code>。這次就用草稿交件，證明它可用（skill <code>evolve-templates</code>）。</li>
+  <li>每次交件都附 <code>work/template_proposals.md</code>：這次用了哪個模板、哪裡不順、建議怎麼改。</li>
+  <li>你 review 後把草稿複製進 <code>templates/</code>，改 <code>catalog.yaml</code>，role 版本 +1，寫 CHANGELOG，commit。被否決的提案記進 LESSONS.md。</li>
+</ol>
+
+<h3>8.4 skill 與工具</h3>
+<table>
+<tr><th>skill</th><th>做什麼</th></tr>
+<tr><td><code>pick-template</code></td><td>依讀者、交付物、用途從 catalog 挑模板。公開成品只能用 <code>audience: public</code> 的模板</td></tr>
+<tr><td><code>write-html-report</code></td><td>填模板：數字照材料原樣，材料沒有的段落整段刪掉，圖表用 inline SVG，最後跑 check</td></tr>
+<tr><td><code>make-pptx</code></td><td>先寫大綱（標題寫結論），再寫 deck JSON，用 <code>make_pptx.py</code> 產生；工具會重新開檔驗證</td></tr>
+<tr><td><code>evolve-templates</code></td><td>草稿、提案、晉升的流程（8.3）</td></tr>
+</table>
+
+<p class="part">第二部分　運作原理</p>
+<h2 id="s9">9. 角色是怎麼載入的</h2>
+<p>這一節回答「呼叫 researcher 之後，worker 的 context window 裡怎麼會有 researcher 這個角色」。答案是：<b>a2a 不會把角色內容塞進 prompt</b>。它把角色包整理成檔案放到正確的位置，讓 agent 自己透過兩條路載入：一是 agent 原生的 skill 機制，二是 BOOT.md 指示它去讀的檔案。</p>
+
+<h3>9.1 從 <code>a2a call</code> 到 agent 開始工作（以 researcher 為例）</h3>
+<ol class="steps">
+  <li><b>找角色包</b>：讀 <code>a2a_base/registry.yaml</code> → <code>researcher: &lt;roles_root&gt;/researcher</code>。</li>
+  <li><b>讀角色設定</b>：<code>roles/researcher/role.yaml</code> → purpose、<code>can_call: [runner]</code>、<code>callable_by: [master]</code>、工作區 <code>&lt;workspace_root&gt;/researcher_temp</code>、<code>runtime.default: claude/sonnet</code>、<code>permission_mode: auto</code>。同時檢查呼叫權限、迴圈和深度。</li>
+  <li><b>決定 agent 與 model</b>：<code>--agent/--model</code> 有給就用，沒給就用 role.yaml 的預設（§10）。建立 trace 資料夾 <code>&lt;時間&gt;_claude-sonnet_&lt;tag&gt;/</code>。</li>
+  <li><b>做快照</b>：把角色包（不含 <code>.git</code>）複製到這個 run 的 <code>role/</code>，並在 <code>role/.a2a_snapshot.json</code> 記下 <code>v1-&lt;commit&gt;</code>。每個 run 各自一份；retry 時角色包沒變就沿用。</li>
+  <li><b>放原生 skill</b>：把快照的 <code>skills/*</code> 複製到這個 agent 原生會讀的資料夾。Claude 是 <code>researcher_temp/.claude/skills/cite-sources/</code>。</li>
+  <li><b>寫 agent 設定檔</b>：Claude 是 <code>.a2a/claude_settings.json</code>（deny 寫入 <code>&lt;roles_root&gt;/**</code>），之後用 <code>--settings</code> 帶入。</li>
+  <li><b>開 pane、啟動</b>：在角色工作區根目錄開 pane，打進 <code>claude --model sonnet --dangerously-skip-permissions --settings …</code>。Claude 啟動時自己掃描 <code>./.claude/skills/</code>，<b>把 cite-sources 的名稱和描述放進 context</b>。</li>
+  <li><b>送 BOOT</b>：寫好 <code>BOOT.md</code>，門鈴送出一行「你是 researcher，請讀 BOOT.md」。agent 照著 BOOT 依序讀檔，角色就完整載入了。</li>
+</ol>
+
+<h3>9.2 worker 的 context window 裡實際有什麼</h3>
+<div class="ctx">
+  <div class="leak"><b>⓪ agent 自己的全域設定（a2a 管不到）</b>使用者層的指示檔（例如 <code>~/.claude/CLAUDE.md</code>）、使用者層 skill（<code>~/.claude/skills</code>）、plugin。實測 OpenCode 除了角色的 1 個 skill，還載入了 44 個全域 skill。這會稀釋角色專精，見 §20。</div>
+  <div class="auto"><b>① 原生 skill 索引（啟動時自動載入）</b>角色包 skills 的<strong>名稱＋description</strong>。內文不會預先載入，agent 判斷需要時才讀 <code>SKILL.md</code>。來源：工作區裡的原生 skill 資料夾（§6.3）。</div>
+  <div class="boot"><b>② 門鈴訊息</b>「[A2A] 你是 researcher。請讀 …/BOOT.md 並照做。」</div>
+  <div class="boot"><b>③ BOOT.md（agent 讀進來）</b>角色名、role 版本與 commit、purpose、要讀的檔案清單、永久 skills 名單、工具路徑、skills_draft 規則、run 目錄、a2a 指令、<code>can_call</code>。</div>
+  <div class="demand"><b>④ 依 BOOT 順序讀入</b><code>BASE_AGENT.md</code>（第一層規範）→ 快照裡的 <code>ROLE.md</code>（第二層做事方式）→ <code>LESSONS.md</code>、<code>memory/</code>（角色記憶）→ <code>task.md</code>（這次的任務）。</div>
+  <div class="demand"><b>⑤ 工作中按需讀入</b>被觸發的 skill 內文（<code>SKILL.md</code>）、快照 <code>tools/</code> 裡的工具、自己寫的 <code>skills_draft/</code>、後續訊息（<code>msgs/</code>）。</div>
+</div>
+<p>實際的 BOOT.md（取自 live 測試 <code>researcher/&lt;時間&gt;_&lt;tag&gt;</code>，快照路徑已換成目前「每個 run 一份」的位置）：</p>
+<pre><code># 啟動說明 — researcher/&lt;時間&gt;_&lt;tag&gt;
+
+你是 A2A agent，角色 **researcher**（role 版本 1，&lt;commit&gt;），被 **master** 呼叫。
+目的：釐清「是什麼、為什麼、風險在哪」，交出附出處的背景摘要。不做實驗、不下最終決策。
+
+依序讀：
+1. &lt;a2a_base&gt;/BASE_AGENT.md
+2. &lt;workspace_root&gt;/researcher_temp/&lt;時間&gt;_&lt;tag&gt;/role/ROLE.md
+3. &lt;workspace_root&gt;/researcher_temp/&lt;時間&gt;_&lt;tag&gt;/role/LESSONS.md（角色記憶，唯讀）
+4. &lt;workspace_root&gt;/researcher_temp/&lt;時間&gt;_&lt;tag&gt;/role/memory（角色記憶，唯讀）
+5. 任務：&lt;workspace_root&gt;/researcher_temp/&lt;時間&gt;_&lt;tag&gt;/task.md
+
+## 你的角色能力（唯讀副本）
+- 永久 skills（已載入到 .claude/skills）：cite-sources
+- 永久工具：`&lt;workspace_root&gt;/researcher_temp/&lt;時間&gt;_&lt;tag&gt;/role/tools/`
+- 想要新 skill、或要改既有 skill：寫在 `…/&lt;時間&gt;_&lt;tag&gt;/skills_draft/&lt;name&gt;/SKILL.md` 並直接使用；不要改上面任何檔案（改了也會被還原）。
+…
+- 你可以呼叫：['runner']</code></pre>
+<p class="small">注意：BOOT 只給<b>快照</b>的路徑，從不給角色包本身的位置，這是圍堵的第一層（§14）。</p>
+
+<h3>9.3 researcher 與 runner 的實際差異</h3>
+<table>
+<tr><th></th><th>researcher</th><th>runner</th></tr>
+<tr><td>角色包</td><td><code>roles/researcher/</code>（v1，&lt;commit&gt;）</td><td><code>roles/runner/</code>（v2，&lt;commit&gt;）</td></tr>
+<tr><td>預設 agent / model</td><td>claude / sonnet</td><td>agy / （agy 自己的預設）</td></tr>
+<tr><td>允許的 agent</td><td>claude、agy</td><td>claude、agy、cursor、opencode</td></tr>
+<tr><td>可以呼叫</td><td>runner</td><td>（無，單向）</td></tr>
+<tr><td>可被誰呼叫</td><td>master</td><td>master、researcher</td></tr>
+<tr><td>工作區</td><td><code>&lt;workspace_root&gt;/researcher_temp/</code></td><td><code>&lt;workspace_root&gt;/runner_temp/</code></td></tr>
+<tr><td>快照</td><td><code>&lt;run&gt;/role/</code>（v1-&lt;commit&gt;）</td><td><code>&lt;run&gt;/role/</code>（v2-&lt;commit&gt;）</td></tr>
+<tr><td>永久 skill</td><td><code>cite-sources</code>（每個主張附出處、事實與推測分開）</td><td><code>run-and-capture</code>（記指令、exit code、輸出檔）</td></tr>
+<tr><td>原生 skill 位置</td><td>用 claude → <code>researcher_temp/.claude/skills/</code></td><td>用 agy → <code>runner_temp/.agents/skills/</code>；cursor → <code>.cursor/skills/</code>；opencode → <code>.opencode/skills/</code>；claude → <code>.claude/skills/</code></td></tr>
+<tr><td>ROLE.md 重點</td><td>拆問題 → 先內部後外部 → 需要執行就叫 runner</td><td>執行前記指令、輸出存檔、失敗最多重試一次</td></tr>
+</table>
+<p>runner 的 agent 可以換，但它載入的內容不變：同一份快照、同一份 ROLE.md 和 skills，只是放到不同 agent 認得的資料夾。所以「換 agent 測試效果」比較的是 agent 本身，不會混進角色定義的差異。</p>
+<h2 id="s10">10. agent 與 model 在哪一層設定</h2>
+<table>
+<tr><th>層級</th><th>檔案</th><th>決定什麼</th><th>誰改、多常改</th></tr>
+<tr><td>① agent 定義</td><td><code>a2a.config.yaml</code> 的 <code>agents:</code></td><td><b>怎麼</b>啟動：command（可放自訂 alias）、模型參數格式、自動核准參數、原生 skill 資料夾、session 怎麼收</td><td>你，換機器或換環境時</td></tr>
+<tr><td>② 角色預設</td><td><code>roles/&lt;role&gt;/role.yaml</code> 的 <code>runtime.default</code></td><td>這個角色<b>平常</b>用哪個 agent 和 model；<code>allowed_agents</code> 限定可用範圍</td><td>你，經 review 後升版</td></tr>
+<tr><td>③ 單次覆寫</td><td><code>a2a call … --agent X --model Y</code></td><td>這一次用什麼（測試、比較）</td><td>Master 或你，每次</td></tr>
+<tr><td>④ 換備案</td><td><code>a2a retry … --fallback</code> 或 <code>--agent/--model</code></td><td>同一個 run 換 agent 接著做</td><td>失敗時，手動</td></tr>
+</table>
+<div class="callout ok"><b>建議用法：</b>角色固定一組 agent＋model（②），這是你 review 的對象。測試時用 ③ 覆寫，<b>不要改 role.yaml</b>，比較出結果後再升版改預設。每個 run 的資料夾名稱都帶 agent 和 model，所以 <code>a2a history</code> 一眼就能比較。</div>
+<pre><code>&lt;workspace_root&gt;/runner_temp/
+├── &lt;時間&gt;_claude-haiku_&lt;tag&gt;/
+├── &lt;時間&gt;_agy-default_&lt;tag&gt;/              ← model 沒指定 = 該 agent 的預設
+├── &lt;時間&gt;_cursor-default_&lt;tag&gt;/
+└── &lt;時間&gt;_opencode-local-model_&lt;tag&gt;/   ← 模型名裡的 / 換成 -</code></pre>
+<p class="small">retry 換了 agent 時，資料夾名稱維持第一個 attempt 的 agent；每個 attempt 實際用的 agent、model、session 都記在 <code>meta.json</code> 的 <code>attempts[]</code> 和 history 表裡。</p>
+<h2 id="s11">11. trace、session 與 review 索引</h2>
+<p><b>盲點：</b>agent 自己的完整對話紀錄（每一步想了什麼、呼叫了哪些工具）存在 agent 的預設資料夾，<b>不在</b> trace 資料夾裡。a2a 的 journal、訊息、transcript 只是外層紀錄。所以每個 attempt 都記下 session ID，結案（或 retry）時把 agent 的 session 複製或匯出到 <code>&lt;run&gt;/sessions/</code>。</p>
+<table>
+<tr><th></th><th>session ID 怎麼拿到</th><th>agent 預設存在哪</th><th>收進 run 的方式</th><th>實測</th></tr>
+<tr><td>Claude</td><td>Herdr 偵測（<code>agent get</code> 的 <code>agent_session</code>）</td><td><code>&lt;claude_config_dir&gt;/projects/&lt;cwd 轉成 slug&gt;/&lt;id&gt;.jsonl</code></td><td>複製檔案</td><td><span class="tag t-ok">538 KB jsonl</span></td></tr>
+<tr><td>agy</td><td>Herdr 偵測</td><td><code>…/antigravity-cli/conversations/&lt;id&gt;.db</code>（SQLite）</td><td>複製 db（含 -wal/-shm）</td><td><span class="tag t-ok">720 KB db</span></td></tr>
+<tr><td>Cursor</td><td>啟動前 <code>cursor-agent create-chat</code> 取得，啟動時 <code>--resume &lt;id&gt;</code></td><td><code>&lt;cursor_home&gt;/chats/&lt;md5(cwd)&gt;/&lt;id&gt;/</code></td><td>複製整個資料夾</td><td><span class="tag t-ok">store.db＋1.4 MB wal</span></td></tr>
+<tr><td>OpenCode</td><td>a2a 自己產生 <code>ses_a2a…</code>，啟動時 <code>-s &lt;id&gt;</code></td><td>共用的 <code>opencode.db</code></td><td><code>opencode session export &lt;id&gt;</code> → JSON</td><td><span class="tag t-ok">JSON</span></td></tr>
+</table>
+<p>每個角色的工作區有一份 <code>_index.jsonl</code>：建立時寫一筆 <code>start</code>（agent、model、role 版本），結案時寫一筆 <code>close</code>（verdict、耗時、feedback 次數、人類介入、違規、每個 attempt 的 agent/model/session）。review 一個角色時，從這裡看起：</p>
+<pre><code>$ python bin/a2a.py history runner
+run                                       verdict   agent/model (attempts)        v  fb hi viol sec  sessions
+&lt;時間&gt;_claude-haiku_&lt;tag&gt;         accepted  claude/haiku                  2  0  0  0    45   &lt;session-id&gt;
+&lt;時間&gt;_agy-default_&lt;tag&gt;          accepted  agy/None                      2  0  0  0    311  &lt;session-id&gt;
+&lt;時間&gt;_cursor-default_&lt;tag&gt;       accepted  cursor/None                   2  0  0  0    305  &lt;session-id&gt;
+&lt;時間&gt;_opencode-…-big-pickle_&lt;tag&gt; accepted opencode/None                 2  0  0  0    287  ses_a2a…
+&lt;時間&gt;_opencode-local-…_&lt;tag&gt; abandoned opencode/local/model 2  0  0  0    302  ses_a2a…</code></pre>
+<p class="small">v＝角色版本，fb＝feedback 次數，hi＝人類介入次數，viol＝角色包違規次數，sec＝耗時。（上表 model 顯示 None 的列是修正前的紀錄，現在會記實際用的模型。）</p>
+<h2 id="s12">12. 一次呼叫的完整時序</h2>
+<p>取自 2026-12-04 16:51 的 live 測試：Master → researcher（Claude）→ runner（agy）。時間和指令直接取自 <code>herdr.log</code>。v2 在「開 pane」之前多了三步：做快照、放原生 skill、準備 session（§9.1、§11）。</p>
+<figure>
+<svg viewBox="0 0 980 860" role="img" aria-label="巢狀呼叫時序圖">
+  <defs>
+    <marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="aa"/></marker>
+    <marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ao"/></marker>
+    <marker id="mw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="aw"/></marker>
+  </defs>
+  <!-- headers -->
+  <rect x="30" y="14" width="150" height="48" rx="8" class="box-a"/><text x="105" y="36" text-anchor="middle" class="tb">Master</text><text x="105" y="54" text-anchor="middle" class="ts">Claude · pane A</text>
+  <rect x="270" y="14" width="150" height="48" rx="8" class="box"/><text x="345" y="36" text-anchor="middle" class="tb">a2a + Herdr</text><text x="345" y="54" text-anchor="middle" class="ts">CLI ＋ 檔案</text>
+  <rect x="520" y="14" width="170" height="48" rx="8" class="box-ok"/><text x="605" y="36" text-anchor="middle" class="tb">researcher</text><text x="605" y="54" text-anchor="middle" class="ts">Claude sonnet · pane B</text>
+  <rect x="790" y="14" width="160" height="48" rx="8" class="box-w"/><text x="870" y="36" text-anchor="middle" class="tb">runner</text><text x="870" y="54" text-anchor="middle" class="ts">agy · pane C</text>
+  <path d="M105 62 V850" class="life"/><path d="M345 62 V850" class="life"/><path d="M605 62 V850" class="life"/><path d="M870 62 V850" class="life"/>
+
+  <text x="12" y="96" class="ts">16:51:23</text>
+  <path d="M105 100 H340" class="la" marker-end="url(#ma)"/><text x="114" y="92" class="tm">a2a call researcher --file task.md</text>
+  <text x="355" y="120" class="ts">建 trace 資料夾、task.md、meta.json</text>
+  <path d="M345 140 H600" class="ln" marker-end="url(#ma)"/><text x="354" y="134" class="tm">pane split --cwd researcher_temp</text>
+  <path d="M345 166 H600" class="ln" marker-end="url(#ma)"/><text x="354" y="160" class="tm">pane run "claude --model sonnet --dangerously-…"</text>
+  <text x="612" y="192" class="ts">輪詢 agent list 到 idle（≈5 秒）</text>
+  <text x="12" y="216" class="ts">16:51:28</text>
+  <path d="M345 214 H600" class="ln" marker-end="url(#ma)"/><text x="354" y="208" class="tm">agent rename → researcher-&lt;tag&gt;</text>
+  <path d="M345 240 H600" class="la" marker-end="url(#ma)"/><text x="354" y="234" class="tm">agent prompt "[A2A] 請讀 BOOT.md"</text>
+  <text x="12" y="268" class="ts">16:51:37</text>
+  <path d="M345 266 H600" class="lw" marker-end="url(#mw)"/><text x="354" y="260" class="tm">send-keys enter（補按）</text>
+  <text x="612" y="296" class="ts">讀 BASE_AGENT → ROLE → 記憶 → task</text>
+
+  <text x="12" y="330" class="ts">16:51:59</text>
+  <path d="M605 328 H350" class="la" marker-end="url(#ma)"/><text x="420" y="322" class="tm">a2a call runner --from-run …</text>
+  <path d="M345 352 H865" class="ln" marker-end="url(#ma)"/><text x="470" y="346" class="tm">pane split --pane B --cwd runner_temp</text>
+  <path d="M345 378 H865" class="ln" marker-end="url(#ma)"/><text x="470" y="372" class="tm">pane run "agy --dangerously-… --settings …/agy_settings.json"</text>
+  <text x="12" y="406" class="ts">16:52:04</text>
+  <path d="M345 404 H865" class="la" marker-end="url(#ma)"/><text x="470" y="398" class="tm">agent rename + agent prompt "[A2A] 請讀 BOOT.md"</text>
+  <text x="612" y="432" class="ts">researcher 結束這一輪，狀態 waiting_child</text>
+  <text x="700" y="462" class="ts">runner：寫 journal → 跑 4 個指令 → work/out_*.txt → retro</text>
+
+  <text x="12" y="500" class="ts">16:53:05</text>
+  <path d="M870 498 H350" class="lo" marker-end="url(#mo)"/><text x="560" y="492" class="tm">a2a reply --type result</text>
+  <path d="M345 524 H600" class="lo" marker-end="url(#mo)"/><text x="354" y="518" class="tm">agent prompt researcher "[A2A] result …"</text>
+  <text x="612" y="552" class="ts">核對 out_*.txt → 驗收</text>
+  <text x="12" y="580" class="ts">16:53:21</text>
+  <path d="M605 578 H350" class="la" marker-end="url(#ma)"/><text x="420" y="572" class="tm">a2a close runner --verdict accepted</text>
+  <path d="M345 604 H865" class="ln" marker-end="url(#ma)"/><text x="470" y="598" class="tm">pane read（存 transcript）→ pane close C</text>
+  <path d="M858 616 l14 14 M872 616 l-14 14" class="lw"/>
+
+  <text x="12" y="650" class="ts">16:53:37</text>
+  <path d="M605 648 H350" class="lo" marker-end="url(#mo)"/><text x="420" y="642" class="tm">a2a reply --type result</text>
+  <path d="M345 674 H110" class="lo" marker-end="url(#mo)"/><text x="120" y="668" class="tm">agent prompt A "[A2A] result …"</text>
+  <text x="114" y="700" class="ts">Master 正在工作：訊息插進目前這一輪</text>
+
+  <text x="12" y="736" class="ts">16:53:57</text>
+  <path d="M105 734 H600" class="la" marker-end="url(#ma)"/><text x="114" y="728" class="tm">a2a send --type feedback（開新 runner 補資料，revision 1）</text>
+  <text x="12" y="776" class="ts">16:55:11</text>
+  <path d="M605 774 H110" class="lo" marker-end="url(#mo)"/><text x="300" y="768" class="tm">result（revision 1）→ 門鈴</text>
+  <text x="12" y="816" class="ts">16:55:32</text>
+  <path d="M105 814 H340" class="la" marker-end="url(#ma)"/><text x="114" y="808" class="tm">a2a close researcher → pane close B</text>
+</svg>
+<figcaption>藍色＝派工與門鈴，綠色＝交件，黃色＝補救動作。所有 worker 之間的內容都經由檔案傳遞，Herdr 只送一行短字串。</figcaption>
+</figure>
+<h2 id="s13">13. 每個 a2a 指令實際做了什麼</h2>
+<h3>13.1 <code>a2a call &lt;role&gt;</code></h3>
+<pre><code># 0. 檔案準備（不呼叫 Herdr）
+a2a_team.yaml（Master：cwd 往上找；worker：沿用上層 run 的隊伍）→ 角色必須在隊伍裡；套用隊伍的 overrides
+registry.yaml → 角色包路徑 → role.yaml（權限、迴圈、深度、allowed_agents 檢查）
+建 trace 資料夾 &lt;時間&gt;_&lt;agent-model&gt;_&lt;tag&gt;/、task.md、meta.json；寫 _index.jsonl（start）
+角色包 → &lt;run&gt;/role/（快照）→ &lt;ws&gt; 的原生 skill 資料夾
+session：Cursor 先跑 create-chat；OpenCode 產生 ses_a2a…；寫 agent 的設定檔（deny 規則、信任）
+記下所有角色包的 git 狀態（守衛基準）
+
+# 1. 開 pane（cwd = 角色工作區根目錄，帶環境變數）
+herdr pane split --pane &lt;caller_pane&gt; --direction right --cwd &lt;workspace_root&gt;/runner_temp --no-focus \
+  --env A2A_ROOT=… --env A2A_RUN_DIR=&lt;run&gt; --env A2A_ROLE=runner
+herdr pane rename &lt;pane&gt; "runner·&lt;tag&gt;"
+
+# 2. 用 command 啟動（打進互動 shell，alias / .cmd 包裝程式都能用）
+herdr pane run &lt;pane&gt; "cursor-agent --trust --resume &lt;chatId&gt; --force"
+
+# 3. 等 Herdr 認出 agent；同時讀畫面，看到信任對話框就自動選 Yes
+herdr agent list
+herdr pane read &lt;pane&gt; --source visible --lines 40
+
+# 4. 改名 → 送 BOOT → 確認開始工作
+herdr agent rename &lt;pane&gt; runner-&lt;tag&gt;
+herdr agent prompt runner-&lt;tag&gt; "[A2A] 你是 runner。請讀 &lt;run&gt;/BOOT.md 並照做。"
+herdr agent get runner-&lt;tag&gt;        # 沒進 working → send-keys enter；還是沒有 → 看 run 目錄有沒有活動
+#   都沒有 → boot_failed：把畫面最後幾行寫進 journal，送 alert 給 caller</code></pre>
+
+<h3>13.2 其他指令</h3>
+<table>
+<tr><th>a2a 指令</th><th>Herdr / 外部指令</th><th>檔案變動</th></tr>
+<tr><td><code>reply --type result</code></td><td>門鈴給 caller</td><td>守衛檢查；需要 retro.md；寫 result.md；狀態 done</td></tr>
+<tr><td><code>reply --type needs_human</code></td><td><code>herdr notification show …</code>＋門鈴</td><td>狀態 needs_human（注意：通知目前被 Herdr 設定關閉，§20）</td></tr>
+<tr><td><code>send --type feedback</code></td><td>門鈴給 callee</td><td>feedback_rounds+1；訊息開頭加 <code>[feedback #N / 上限 M]</code></td></tr>
+<tr><td><code>close</code></td><td><code>pane read</code>（存 transcript）→ <code>pane close</code> → 收 session（複製或 <code>session export</code>）</td><td>守衛檢查；verdict、耗時、介入次數；<code>_index.jsonl</code>（close）</td></tr>
+<tr><td><code>retry</code></td><td>存 transcript → 收舊 attempt 的 session → <code>pane close</code> → 重跑 13.1</td><td>同一個資料夾；attempts[] 加一筆</td></tr>
+<tr><td><code>watch</code></td><td><code>pane list</code>、每個 run 一次 <code>agent get</code>、補送門鈴</td><td>守衛檢查；stalled / needs_human / orphan；alert</td></tr>
+<tr><td><code>new-role &lt;name&gt;</code></td><td><code>git init/commit</code></td><td>複製 role_template → roles/&lt;name&gt;/，登記到 registry</td></tr>
+<tr><td><code>install-role &lt;git 來源&gt;</code></td><td><code>git clone</code>（<code>--ref</code> 時再 <code>checkout</code>）</td><td>clone 到 roles_root/&lt;name&gt;，確認有 role.yaml，登記到 registry</td></tr>
+<tr><td><code>team init</code> / <code>team check</code></td><td><code>git status</code></td><td>寫 <code>a2a_team.yaml</code>、<code>A2A.md</code>；檢查隊伍（§3）</td></tr>
+<tr><td><code>roles</code> / <code>history &lt;role&gt;</code></td><td><code>git status</code></td><td>唯讀</td></tr>
+</table>
+<h2 id="s14">14. 角色包圍堵：執行中唯讀</h2>
+<p>沒有任何一種 agent 的原生機制能完全擋住寫入，所以分三層：</p>
+<table>
+<tr><th>層</th><th>做法</th><th>擋得住什麼</th></tr>
+<tr><td>1. 只給副本</td><td>BOOT 只給快照路徑；skill 是複製進工作區的</td><td>agent 正常工作時根本碰不到角色包</td></tr>
+<tr><td>2. 原生 deny</td><td>每個 agent 的設定檔 deny <code>&lt;roles_root&gt;/**</code></td><td>見下表，各家不同</td></tr>
+<tr><td>3. git 守衛</td><td>啟動時記下每個角色包的 HEAD＋未 commit 狀態；在 reply、close、watch 時比對</td><td>有未 commit 的變動 → <code>git stash</code> 還原＋alert；HEAD 被移動 → 只 alert（可能是你自己的 commit）</td></tr>
+</table>
+<table>
+<tr><th>原生 deny 實測</th><th>檔案工具</th><th>shell</th><th>設定</th></tr>
+<tr><td>Claude</td><td>✅ 擋下</td><td>✅ 擋下（只允許 shell 寫工作目錄）</td><td><code>--settings</code>：<code>Edit(//&lt;roles_root 的絕對路徑&gt;/**)</code>（<code>Write(…)</code> 不會生效）</td></tr>
+<tr><td>Cursor</td><td>✅ 擋下</td><td>❌</td><td><code>.cursor/cli.json</code>：<code>Write(&lt;roles_root&gt;/**)</code></td></tr>
+<tr><td>OpenCode</td><td>✅ 擋下</td><td>❌</td><td><code>opencode.json</code>：<code>{"action":"edit","resource":"&lt;roles_root&gt;/*","effect":"deny"}</code></td></tr>
+<tr><td>agy</td><td>❌（4 種路徑寫法都無效）</td><td>✅ 擋下</td><td><code>--settings</code>：<code>command(regex:…roles…)</code></td></tr>
+</table>
+<div class="callout"><b>live 驗證：</b>Cursor 和 OpenCode 都用 shell 寫進了 <code>roles/runner/LESSONS.md</code>，守衛在下一次檢查時偵測到，<code>git stash</code> 還原，alert 也送回 Master。stash 而不是丟棄，是因為如果其實是你在改，可以 <code>git -C roles/runner stash pop</code> 拿回來。</div>
+<h2 id="s15">15. 門鈴：對方正在忙時會怎樣</h2>
+<table>
+<tr><th>收件者狀態</th><th>結果</th><th>證據</th></tr>
+<tr><td>idle</td><td>立刻開始新的一輪</td><td><span class="tag t-ok">實測</span></td></tr>
+<tr><td>working（Claude Code）</td><td>不打斷，在下一個工具呼叫空檔插進目前這一輪</td><td><span class="tag t-ok">實測</span> 多次</td></tr>
+<tr><td>working（agy）</td><td>先回「收到」，做完手上的事再一起處理</td><td><span class="tag t-ok">實測</span></td></tr>
+<tr><td>同時到兩個門鈴</td><td>兩行文字可能黏成一行（例如 <code>…002-alert.md[A2A] result from …</code>）</td><td><span class="tag t-warn">實測</span> 內容仍可讀</td></tr>
+<tr><td>blocked</td><td>Herdr 拒絕送出 → 記 pending，<code>watch</code> 補送</td><td><span class="tag t-ok">拒絕實測</span></td></tr>
+</table>
+<p>三道保險：訊息先落檔；<code>watch</code> 補送 pending；每個 agent 被喚醒時、Master 每一輪結束前跑 <code>a2a inbox</code>。</p>
+<h2 id="s16">16. 狀態機</h2>
+<figure>
+<svg viewBox="0 0 940 370" role="img" aria-label="run 狀態機">
+  <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+  <g transform="translate(0,40)">
+  <rect x="20" y="130" width="110" height="44" rx="22" class="box"/><text x="75" y="157" text-anchor="middle" class="t">starting</text>
+  <rect x="200" y="130" width="120" height="44" rx="22" class="box-a"/><text x="260" y="157" text-anchor="middle" class="t">working</text>
+  <rect x="420" y="20" width="160" height="40" rx="20" class="box"/><text x="500" y="45" text-anchor="middle" class="t">waiting_caller</text>
+  <rect x="420" y="76" width="160" height="40" rx="20" class="box"/><text x="500" y="101" text-anchor="middle" class="t">waiting_child</text>
+  <rect x="420" y="190" width="160" height="40" rx="20" class="box-w"/><text x="500" y="215" text-anchor="middle" class="t">needs_human</text>
+  <rect x="420" y="246" width="160" height="40" rx="20" class="box-w"/><text x="500" y="271" text-anchor="middle" class="t">stalled</text>
+  <rect x="660" y="96" width="110" height="44" rx="22" class="box-ok"/><text x="715" y="123" text-anchor="middle" class="t">done</text>
+  <rect x="660" y="166" width="110" height="44" rx="22" class="box-b"/><text x="715" y="193" text-anchor="middle" class="t">failed</text>
+  <rect x="820" y="130" width="100" height="44" rx="22" class="box"/><text x="870" y="157" text-anchor="middle" class="t">closed</text>
+  <rect x="20" y="246" width="170" height="40" rx="20" class="box-b"/><text x="105" y="271" text-anchor="middle" class="t">launch / boot_failed</text>
+  <path d="M130 152 H198" class="ln" marker-end="url(#m2)"/>
+  <path d="M75 174 V244" class="ln" marker-end="url(#m2)"/>
+  <path d="M320 145 C370 120 380 45 418 40" class="ln" marker-end="url(#m2)"/><text x="338" y="76" class="ts">question</text>
+  <path d="M320 150 C370 135 390 100 418 96" class="ln" marker-end="url(#m2)"/><text x="345" y="118" class="ts">call 子 run</text>
+  <path d="M320 160 C370 180 390 205 418 210" class="ln" marker-end="url(#m2)"/>
+  <path d="M320 158 C450 178 600 190 658 189" class="ln" marker-end="url(#m2)"/><text x="590" y="205" class="ts">failed</text>
+  <path d="M320 166 C360 220 390 262 418 266" class="ln" marker-end="url(#m2)"/><text x="300" y="250" class="ts">watch 判定</text>
+  <path d="M320 146 C450 140 600 125 658 120" class="ln" marker-end="url(#m2)"/><text x="590" y="150" class="ts">result</text>
+  <path d="M770 118 C800 120 805 140 818 146" class="ln" marker-end="url(#m2)"/>
+  <path d="M770 188 C800 186 805 170 818 162" class="ln" marker-end="url(#m2)"/>
+  <path d="M715 96 C715 -40 262 -40 262 128" class="ln" stroke-dasharray="5 4" marker-end="url(#m2)"/><text x="490" y="-26" class="ts" text-anchor="middle">feedback / answer → 回到 working</text>
+  </g>
+</svg>
+<figcaption>只有 caller 能 <code>close</code>。answer、feedback、子 run 回覆，都會把狀態帶回 working。<code>retry</code> 會從任何未結案的狀態重新進入 starting。</figcaption>
+</figure>
+
+<p class="part">第三部分　參考</p>
+<h2 id="s17">17. 檔案與設定</h2>
+<pre><code>&lt;outer_repo&gt;/
+├── a2a_base/                              ← 引擎（外層 git）
+│   ├── a2a.config.yaml                    agents：command、skills_dirs、session、session_files
+│   ├── registry.yaml                      roles_root ＋ 角色名 → 路徑
+│   ├── role_template/                     new-role 的樣板
+│   ├── BASE_AGENT.md  SPEC.md  ARCHITECTURE.html  README.md
+│   ├── bin/a2a.py
+│   ├── state/runs.jsonl  logs/herdr-*.log （gitignored）
+
+&lt;roles_root&gt;/                              ← 角色包（放在雲端同步資料夾之外；各自是 git repo）
+    ├── researcher/  role.yaml ROLE.md skills/cite-sources/ tools/ LESSONS.md memory/ evals/ CHANGELOG.md
+    ├── runner/      … skills/run-and-capture/ …
+    ├── data_collector/  … mcp.json skills/collect-facts/ tools/validate_facts.py
+    ├── reporter/    … templates/{catalog.yaml,html/,pptx/} tools/{check_html,share_internal,publish_public,make_pptx}.py
+    └── coach/       草稿（未登記）
+
+&lt;projects_root&gt;/projB/                             ← 專案（Master 的 cwd）
+    ├── a2a_team.yaml                      隊伍：project、roles、overrides（§3）
+    └── A2A.md                             team init 產生的 Master 說明；CLAUDE.md 用 @A2A.md 引用
+
+&lt;workspace_root&gt;/runner_temp/                    ← 角色工作區
+├── .a2a/agy_settings.json  .a2a/claude_settings.json   agent 設定（deny、信任）
+├── .agents/skills/  .claude/skills/  .cursor/skills/  .opencode/skills/   原生 skill 副本
+├── .cursor/cli.json  opencode.json        Cursor / OpenCode 的 deny 設定
+├── _index.jsonl                           review 索引
+└── &lt;時間&gt;_cursor-default_&lt;tag&gt;/
+    ├── meta.json task.md BOOT.md messages.jsonl msgs/ journal.md herdr.log
+    ├── role/                              這次 run 的角色快照（.a2a_snapshot.json 記版本）
+    ├── work/  skills_draft/  retro.md  result.md
+    ├── transcript.txt                     pane 終端紀錄
+    └── sessions/a1_cursor_&lt;chatId&gt;/        agent 自己的完整 session</code></pre>
+<h3>17.1 <code>registry.yaml</code></h3>
+<pre><code>roles_root: &lt;roles_root&gt;      # 執行中整個資料夾對 agent 禁寫；放在雲端同步資料夾之外
+roles:
+  researcher: &lt;roles_root&gt;/researcher
+  runner: &lt;roles_root&gt;/runner
+  data_collector: &lt;roles_root&gt;/data_collector</code></pre>
+<h3>17.2 <code>a2a.config.yaml</code> 的一個 agent</h3>
+<pre><code>cursor:
+  command: "cursor-agent --trust --resume {session_id} {model_arg} {perm_arg}"
+  model_arg: "--model {model}"
+  perm_arg: {ask: "", auto: "--force"}
+  skills_dirs: [".cursor/skills"]
+  session: {id_from: precreate, precreate: "… create-chat", copy: "&lt;cursor_home&gt;/chats/{cwd_md5}/{session_id}"}
+  session_files:
+    ".cursor/cli.json": '{"permissions": {"allow": [], "deny": ["Write({roles_root}/**)"]}}'</code></pre>
+<h3>17.3 <code>roles/runner/role.yaml</code></h3>
+<pre><code>name: runner
+version: 2
+purpose: &gt; 依任務檔執行指令或腳本，回報輸出與結果。
+can_call: []
+callable_by: [master, researcher]
+workspace: &lt;workspace_root&gt;/runner_temp
+runtime:
+  default: {agent: agy, model: null}
+  fallbacks: [{agent: claude, model: sonnet}]
+  allowed_agents: [claude, agy, cursor, opencode]
+  permission_mode: auto
+memory: {read: [LESSONS.md, memory/], write_during_run: false}
+limits: {max_feedback_rounds: 3, idle_alert_min: 15}</code></pre>
+<h2 id="s18">18. 實測紀錄（2026-12-04）</h2>
+<table>
+<tr><th>測試</th><th>結果</th><th>看到什麼</th></tr>
+<tr><td>巢狀 Master → researcher(Claude) → runner(agy)</td><td><span class="tag t-ok">通過</span></td><td>約 110 秒、零人工</td></tr>
+<tr><td>feedback 重交、<code>retry --fallback</code></td><td><span class="tag t-ok">通過</span></td><td>revision 1；Claude → agy 在同一個資料夾接續</td></tr>
+<tr><td>角色包分離後：researcher(Claude) 讀快照、原生載入 cite-sources、寫 skills_draft 並使用、叫 runner</td><td><span class="tag t-ok">通過</span></td><td>Edit 寫角色包被 deny 擋下</td></tr>
+<tr><td>runner 用 4 種 agent 各跑一次</td><td><span class="tag t-ok">4/4 交件</span></td><td>資料夾名稱帶 agent-model；4 種 session 都收進 <code>sessions/</code></td></tr>
+<tr><td>Cursor / OpenCode 用 shell 寫角色包</td><td><span class="tag t-ok">守衛還原</span></td><td>git stash＋alert 送回 Master</td></tr>
+<tr><td>每個 run 一份快照：runner(agy)</td><td><span class="tag t-ok">通過</span></td><td>BOOT 指向 <code>&lt;run&gt;/role/ROLE.md</code>，agy 照讀並交件。同時發現 agy 開工 1 秒時 Herdr 還沒有 session id，已改成結案關 pane 前補抓一次</td></tr>
+<tr><td>角色包搬出雲端同步資料夾（<code>&lt;roles_root&gt;/</code>）</td><td><span class="tag t-ok">完成</span></td><td>3 個 repo 搬移後 <code>git status</code> 乾淨；<code>a2a roles</code> 正常</td></tr>
+<tr><td>data_collector＋data-local MCP</td><td><span class="tag t-ok">Claude、Cursor、agy 通過</span></td><td>agy 第一次失敗（互動模式不讀一般資料夾的 mcp_config.json），改用工作區 plugin 後通過；第一次 run 的 retro 指出 skill 裡的工具名稱錯了 6 個，已修成 v2</td></tr>
+<tr><td>Claude 信任對話框（新工作區）</td><td><span class="tag t-ok">通過</span></td><td>data_collector 的工作區第一次啟動，自動接受並開工</td></tr>
+<tr><td><code>call --agent X</code> 沒給 model</td><td><span class="tag t-bad">bug，已修</span></td><td>agy 被帶上角色預設的 <code>--model sonnet</code>；現在只沿用同一個 agent 的 model</td></tr>
+<tr><td>OpenCode＋big-pickle</td><td><span class="tag t-warn">boot_failed</span></td><td>需要登入 OpenCode 帳號（裝置碼畫面），Herdr 卻報 idle</td></tr>
+<tr><td>OpenCode＋自架本地模型</td><td><span class="tag t-bad">執行中斷</span></td><td>provider 錯誤「tool call delta is missing id or name」，a2a 狀態仍是 working</td></tr>
+<tr><td><code>watch</code> 卡住偵測、orphan、<code>adopt</code></td><td><span class="tag t-na">未 live 測</span></td><td></td></tr>
+<tr><td>專案隊伍（2026-12-05）</td><td><span class="tag t-ok">通過</span></td><td><code>team init/check</code>：缺角色 exit 1、呼叫缺口警告；projA 叫隊伍外的 researcher 被拒；<code>overrides</code> 的 agent/model/工作區生效；<code>list</code> 顯示 <code>[projA]</code></td></tr>
+<tr><td><code>install-role</code></td><td><span class="tag t-ok">通過</span></td><td>從本機 repo clone＋登記；重複安裝被拒；名稱不同時有警告</td></tr>
+<tr><td>reporter 工具（離線）</td><td><span class="tag t-ok">通過</span></td><td><code>check_html --public</code> 抓到 email、本機路徑、內網 IP、run 編號、blocklist；<code>publish_public</code> 沒有 APPROVE 時 exit 3，有了才呼叫 publish.py（用假 repo，沒有推到真的公開 repo）</td></tr>
+<tr><td>reporter 實機（projB，claude/sonnet）</td><td><span class="tag t-ok">accepted</span></td><td>內部 html 已分享到 <code>&lt;internal_share_dir&gt;</code>，另有 6 張 pptx，數字和材料一致。它自己發現模板的漲跌配色不合在地市場慣例，開了兩個草稿模板，並提了 5 項改版建議，是否晉升由維護者決定</td></tr>
+</table>
+<h2 id="s19">19. 除錯手冊</h2>
+<pre><code># 全局
+python bin/a2a.py list --active      # 呼叫樹與狀態
+python bin/a2a.py inbox --all        # 沒處理的訊息
+python bin/a2a.py roles              # 角色包版本、commit、有沒有 DIRTY
+python bin/a2a.py history &lt;role&gt;     # 這個角色的所有 run
+
+# 單一 run
+python bin/a2a.py status &lt;run_id&gt; --last 10
+cat &lt;run&gt;/journal.md &lt;run&gt;/herdr.log
+ls &lt;run&gt;/sessions/                   # agent 自己的完整紀錄
+
+# Herdr 怎麼看這個 agent
+herdr agent get &lt;name&gt;               # agent_status、agent_session
+herdr pane read &lt;pane&gt; --source visible --lines 40
+herdr agent explain &lt;name&gt;
+
+# 角色包有沒有被動過
+git -C &lt;roles_root&gt;/&lt;role&gt; status; git -C &lt;roles_root&gt;/&lt;role&gt; stash list</code></pre>
+<table>
+<tr><th>症狀</th><th>可能原因</th><th>怎麼查／怎麼修</th></tr>
+<tr><td><code>boot_failed</code></td><td>登入畫面、對話框；或 Herdr 偵測不到狀態</td><td>看 alert 或 journal 裡的畫面片段；進 pane 處理後 <code>a2a retry</code></td></tr>
+<tr><td>狀態一直 working，卻沒有產出</td><td>agent 已經出錯停止（例如 provider 錯誤），Herdr 報 idle</td><td>看 <code>sessions/</code> 或在 pane 裡看錯誤；<code>a2a watch</code> 15 分鐘後會標 stalled</td></tr>
+<tr><td>alert：violation</td><td>有人或有 agent 改了角色包</td><td><code>git -C roles/&lt;role&gt; stash show -p</code>；是你自己的改動就 <code>stash pop</code></td></tr>
+<tr><td>launch_failed：prepare failed</td><td>快照或 skill 同步失敗（檔案被鎖住）</td><td>journal 有錯誤訊息；關掉佔用該資料夾的 agent 後重試</td></tr>
+<tr><td>Master 沒收到 result</td><td>門鈴送達時 Master 正 blocked</td><td><code>a2a inbox</code>；<code>status</code> 看 pending；<code>watch --once</code></td></tr>
+<tr><td>sessions/ 是空的或寫 not found</td><td>session 路徑設定錯（例如換了機器的 Claude 設定資料夾）</td><td>看 <code>meta.json</code> 的 <code>session_file</code>；改 <code>a2a.config.yaml</code> 的 <code>session.copy</code></td></tr>
+</table>
+<h2 id="s20">20. 已知問題與風險</h2>
+<p class="small">狀態更新至 2026-12-05。✅ = 已處理；🗣 = 討論中、尚未實作。</p>
+
+<div class="callout ok"><b>① ✅ 角色包已搬出雲端同步資料夾。</b>現在在 <code>&lt;roles_root&gt;/</code>（researcher、runner、coach、data_collector），<code>registry.yaml</code> 改成絕對路徑。<code>new-role</code> 在引擎資料夾外建立角色時，也改成登記絕對路徑。外層 repo 的 <code>.gitignore</code> 還留著 <code>roles/*/</code> 這一行，已經沒有作用。</div>
+
+<div class="callout warn"><b>② 🗣 看不見的執行中斷：開 Herdr 通知能解一部分。</b>
+<p><b>原因：</b>Herdr 的 <code>[ui.toast] delivery</code> 預設是 <code>off</code>，所以 <code>notification show</code> 回傳 disabled，a2a 的 alert 只送進 Master 的 inbox，你本人看不到。</p>
+<p><b>開法</b>（不用重啟 server）：在 <code>%APPDATA%\herdr\config.toml</code> 加上</p>
+<pre><code>[ui.toast]
+delivery = "system"     # Windows 通知中心；"herdr" = 只在 Herdr 畫面裡跳
+delay_seconds = 1</code></pre>
+<p>然後執行 <code>herdr server reload-config</code>。</p>
+<p><b>能解的：</b>a2a 自己發的 alert 都會跳出來，包括 <code>boot_failed</code>、<code>stalled</code>、<code>needs_human</code>、角色包 <code>violation</code>。背景 pane 的 agent 完成或卡在對話框時，Herdr 也會通知。</p>
+<p><b>解不了的：</b>OpenCode＋自架模型那種情況，agent 出錯後停在 idle，Herdr 對 OpenCode 本來就一直報 idle，狀態沒有變化，所以不會觸發通知。要靠 <code>a2a watch</code> 發現「agent 閒置超過 <code>idle_alert_min</code> 分鐘、run 卻沒有進度」，再發 stalled alert。所以通知要和常駐的 <code>watch</code> 一起用。另外 Herdr 0.9 的說明提到，Antigravity 在背景 subagent 執行時也可能顯示 idle，可能被誤判成 stalled。</p>
+<p><b>其他風險：</b>所有背景 agent（包括常駐的輔助 agent）完成時都會跳通知，可能很吵，可以改用 <code>delivery = "herdr"</code>，或在 <code>[ui.sound.agents]</code> 把特定 agent 設成靜音。通知內容會顯示 run_id 和角色名稱。Windows 通知中心的行為在 0.9.4 有改善，0.8.2 上沒測過。</p>
+<p><b>Herdr 版本：</b>實測環境是 0.8.2，撰寫時最新穩定版是 0.9.5（<code>release-notes.json</code> 和 GitHub 都可證實）。0.9 的改動中，a2a 用到的指令（<code>agent get/list/prompt/rename/send-keys</code>、<code>pane split/run/read/close/rename/send-keys/list</code>、<code>notification show</code>）都沒被移除；a2a 沒用 <code>--wait</code>，也沒用已移除的 <code>--no-session</code>。升級指令是 <code>herdr update</code>，但新版要重啟 Herdr server 才會生效，重啟會關掉所有 pane（包括 Master 這個 session），除非用 <code>herdr update --handoff</code> 做 live handoff。所以<b>要挑沒有 run 的時候執行</b>。</p>
+<p><b>官方 Herdr skill：</b>已安裝的 <code>&lt;claude_config_dir&gt;/skills/herdr/SKILL.md</code> 和 0.8.2 執行檔內建的 <code>herdr --skill</code> 一致（只差 BOM）。升級後用 <code>herdr --skill &gt; &lt;claude_config_dir&gt;/skills/herdr/SKILL.md</code> 更新，再重跑一次 a2a 的 live 測試。</p></div>
+
+<div class="callout warn"><b>③ 🗣 隔離全域設定：可行，用「每種 agent 官方的設定目錄變數」做 profile，不要清空真正的 home。</b>
+<p>目標是讓 home 幾乎是空的，需要時用一個啟動選項載入指定的一組設定。四種 agent 的可行性：</p>
+<table>
+<tr><th>agent</th><th>換設定目錄的方法</th><th>會跟著換掉的</th><th>要注意</th></tr>
+<tr><td>Claude</td><td><code>CLAUDE_CONFIG_DIR=&lt;profile&gt;/claude</code></td><td>使用者層 settings、skills、plugins、CLAUDE.md、session 紀錄、登入憑證</td><td>每個 profile 要登入一次，或複製 <code>.credentials.json</code>，或用 API key。session 會存在 profile 裡，<code>session.copy</code> 的路徑要跟著改。較輕的做法是 <code>--setting-sources project,local</code>，但它可能只管 settings，user 層的 skills 和 CLAUDE.md 不一定擋得掉，要實測</td></tr>
+<tr><td>Cursor</td><td><code>CURSOR_CONFIG_DIR</code>（官方文件）</td><td>CLI 設定、可能包括登入</td><td>Cursor 還會讀 <code>~/.claude/skills</code>、<code>~/.agents/skills</code>，這兩個不受這個變數影響</td></tr>
+<tr><td>OpenCode</td><td><code>OPENCODE_CONFIG_DIR</code>，加上 <code>OPENCODE_DISABLE_CLAUDE_CODE=1</code></td><td>設定、agents、skills、plugins；後者跳過 <code>~/.claude</code> 的 skills 和 CLAUDE.md</td><td><code>~/.agents/skills</code> 是否還會讀，要實測</td></tr>
+<tr><td>agy</td><td>官方文件沒有對應的環境變數</td><td>—</td><td>唯一的辦法是改這個行程的 <code>USERPROFILE</code>/<code>HOME</code>，Google 登入也會跟著換</td></tr>
+</table>
+<p><b>建議做法</b>（尚未實作）：</p>
+<ul>
+  <li>建 <code>&lt;profiles_root&gt;/&lt;名稱&gt;/{claude,cursor,opencode}/</code>，每組只放最基本的設定和登入憑證。</li>
+  <li>role.yaml 加 <code>profile: minimal</code>。</li>
+  <li><code>a2a.config.yaml</code> 的 agent 定義加 <code>env:</code>，例如 <code>CLAUDE_CONFIG_DIR: "{profiles}/{profile}/claude"</code>，啟動時用 <code>pane split --env</code> 帶入。</li>
+</ul>
+<p>不建議把使用者自己的 home 清空，因為 Master（你正在用的 Claude）本身就依賴多個全域 skill（例如 herdr）。整個 home 換掉（改 <code>USERPROFILE</code>）最徹底，但 git 身分、uv、npm 的快取和登入都會一起不見，副作用最大，只建議用在 agy。</p>
+<p><b>要先實測三件事：</b>(a) 登入能不能在 profile 之間沿用；(b) 每種 agent 換目錄後還會漏進哪些全域內容；(c) session 檔的新位置。角色專屬 MCP（§6.2）在 Claude 已經用 <code>--strict-mcp-config</code> 隔離了使用者層的 MCP。</p></div>
+
+<div class="callout"><b>④ ✅ stash 是什麼。</b>
+<p><code>git stash</code> 會把還沒 commit 的修改移到 repo 裡的一個暫存區，讓工作目錄回到最後一次 commit 的狀態。修改沒有刪掉：<code>git -C &lt;roles_root&gt;/&lt;role&gt; stash list</code> 可以看到，<code>stash pop</code> 可以拿回來。</p>
+<p>守衛用它還原 agent 對角色包的寫入，又不會丟掉你同時間做的修改。</p>
+<p>守衛處理三種情況，警報文字已改成分別說明：</p>
+<ul>
+  <li><b>有人 commit</b>：只警報，不還原。實測時出現的兩則警報，都是維護者在 run 進行中 commit 了 v2、v3 造成的。</li>
+  <li><b>執行中出現未 commit 的修改</b>：stash 還原，並警報。</li>
+  <li><b>啟動前就有未 commit 的修改</b>：無法分辨是誰改的，只警報。</li>
+</ul></div>
+
+<div class="callout warn"><b>⑤ 🗣 原生 skill 和設定檔是整個角色工作區共用的；cwd 改成 run 資料夾可以解。</b>
+<p>現在 agent 的 cwd 是角色工作區，所以下面這些檔案同一個角色只有一份：</p>
+<ul>
+  <li>原生 skill 資料夾（<code>.claude/skills/</code> 等）</li>
+  <li>MCP 設定（<code>.cursor/mcp.json</code>、<code>opencode.json</code>）</li>
+  <li>deny 設定</li>
+</ul>
+<p>同一個角色兩個不同版本的 run 同時跑時，後啟動的會覆蓋前一個的檔案。</p>
+<p><b>cwd 改成 <code>researcher_temp/&lt;時間&gt;_cursor-default_&lt;tag&gt;/</code> 能解嗎？</b>能，上面的檔案都會變成每個 run 一份，也一併解掉 ⑥。附帶好處是 Claude 的 shell 本來就只能寫 cwd 以下，agent 自然被限制在自己的 run 裡。</p>
+<p><b>代價和要測的：</b></p>
+<ol>
+  <li>每個 run 都是新資料夾，所以每次都會跳信任對話框。Claude 的自動接受已在新工作區 live 走過；agy 的 <code>trustedWorkspaces</code> 本來就每次重寫；Cursor 有 <code>--trust</code>；OpenCode 不問。</li>
+  <li>agent 會往上層資料夾找 skill 和設定（Claude、OpenCode、agy 都會）。所以角色工作區根目錄不能再放任何 skill 或設定，否則會被所有 run 讀到。</li>
+  <li>Claude 的 <code>~/.claude/projects/</code> 和 Cursor 的 chats 會變成每個 run 一個資料夾。不過結案時本來就會收進 <code>&lt;run&gt;/sessions/</code>，原處可以定期清。</li>
+  <li>預先核准的範圍不變，仍然在 <code>researcher_temp/</code> 以下。</li>
+</ol>
+<p><b>不改 cwd 的折衷：</b>同一個角色的工作區同時只允許一種角色版本，版本不同就拒絕啟動。這只要幾行程式，但等於不能同時跑不同版本。</p>
+<p><b>建議方向：</b>改 cwd。改之前四種 agent 各跑一次確認 skill、MCP、deny 和 session 的收集都正常。</p></div>
+
+<div class="callout warn"><b>⑥ 🗣 同一個工作區用過多種 agent，Cursor 和 OpenCode 會看到重複的 skill。</b>原因和 ⑤ 相同：Cursor 和 OpenCode 會同時讀 <code>.claude</code>、<code>.agents</code> 和自己的資料夾，而工作區裡留著其他 agent 用過的副本。cwd 改成 run 資料夾後，每個 run 只寫入當次 agent 用的那一個資料夾，問題就消失。使用者層 skill 混進來的部分屬於 ③。</div>
+
+<div class="callout warn"><b>⑦ 角色專屬 MCP 的限制。</b>agy 要用工作區 plugin 才載入得到（§6.2）；MCP 啟動要 15–30 秒，worker 開工時可能還看不到工具。OpenCode 目前沒有可用的模型（big-pickle 要登入，自架的本地模型有 tool call 錯誤），所以只驗證到設定有載入。</div>
+
+<div class="callout warn"><b>⑧ 其他（未變）：</b>
+<ul>
+  <li><code>meta.json</code> 沒有檔案鎖。</li>
+  <li>門鈴會插進你正在 Master 打的字。</li>
+  <li>同時到的門鈴會黏成一行。</li>
+  <li><code>memory.write_during_run</code> 只是宣告，程式沒有讀這個欄位。</li>
+  <li><code>watch</code> 的卡住偵測、orphan、<code>adopt</code> 還沒 live 測。</li>
+</ul></div>
+<h2 id="s21">21. 程式地圖（<code>bin/a2a.py</code>，1512 行）</h2>
+<table>
+<tr><th>區塊</th><th>函式（行號）</th></tr>
+<tr><td>Herdr 呼叫與紀錄</td><td><code>herdr</code> (54)</td></tr>
+<tr><td>registry 與角色包</td><td><code>registry</code> (116)、<code>roles_root</code> (120)、<code>role_pkg</code> (124)、<code>role_cfg</code> (132)、<code>git</code> (139)、<code>pkg_state</code> (144)</td></tr>
+<tr><td>角色載入</td><td><code>snapshot</code> (152)、<code>sync_native_skills</code> (175)、<code>write_boot</code> (598)</td></tr>
+<tr><td>圍堵守衛</td><td><code>role_model</code> (203)、<code>guard_baseline</code> (199)、<code>guard_check</code> (216)</td></tr>
+<tr><td>訊息</td><td><code>add_message</code> (296)、<code>deliver</code> (448)、<code>unread</code> (1008)</td></tr>
+<tr><td>agent 狀態與送字</td><td><code>agent_info</code> (319)、<code>accept_trust</code> (360)、<code>wait_ready</code> (379)、<code>prompt_confirmed</code> (405)、<code>ring</code> (424)</td></tr>
+<tr><td>session</td><td><code>session_vars</code> (461)、<code>prepare_session</code> (468)、<code>collect_session</code> (480)、<code>run_label</code> (515)</td></tr>
+<tr><td>啟動</td><td><code>role_mcp</code> (526)、<code>write_mcp</code> (540)、<code>build_command</code> (575)、<code>capture_session_id</code> (635)、<code>launch</code> (643)</td></tr>
+<tr><td>caller 指令</td><td><code>cmd_call</code> (751)、<code>cmd_send</code> (843)、<code>cmd_close</code> (876)、<code>cmd_retry</code> (915)、<code>cmd_adopt</code> (954)</td></tr>
+<tr><td>callee 指令</td><td><code>cmd_reply</code> (966)、<code>cmd_note</code> (1002)</td></tr>
+<tr><td>巡檢</td><td><code>alert</code> (1088)、<code>watch_once</code> (1099)</td></tr>
+<tr><td>角色包管理與 review</td><td><code>cmd_new_role</code> (1184)、<code>cmd_history</code> (1212)、<code>cmd_roles</code> (1236)</td></tr>
+<tr><td>專案隊伍與安裝</td><td><code>find_team</code> (731)、<code>load_team</code> (744)、<code>register_role</code> (1250)、<code>cmd_install_role</code> (1259)、<code>team_report</code> (1292)、<code>write_master_guide</code> (1332)、<code>cmd_team</code> (1348)</td></tr>
+</table>
+<p class="meta" style="margin-top:48px">本文描述的是參考實作。在其他環境（例如 Cursor CLI、OpenCode、csh alias）重建時，§6.3 的 skill 資料夾、§11 的 session 位置、§14 的 deny 語法都要重新實測。</p>
+
+</main>
+</div>
+</body>
+</html>
