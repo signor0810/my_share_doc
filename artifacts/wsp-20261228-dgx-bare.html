@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dgx_bare: Weight-Space Programming 最新 3 篇</title>
+<meta name="claude:search" content="Weight-Space Programming 最新 3 篇論文的研究報告，整理進展、能做到多大、怎麼做，附比較表和出處。這是 dgx_bare 測試組的成品。">
+<style>
+:root{color-scheme:light dark;--bg:#fafaf7;--fg:#1d1d1b;--mut:#5a5a55;--card:#fff;--line:#d9d8d0;--acc:#0b5cad;--warn:#8a4b00;--warnbg:#fff3e0}
+@media (prefers-color-scheme:dark){:root{--bg:#15161a;--fg:#e8e8e3;--mut:#a3a39b;--card:#1e2026;--line:#3a3c44;--acc:#7db6ff;--warn:#ffc77a;--warnbg:#33281a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.6rem;line-height:1.35;margin:.4em 0}
+h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:.3em;border-bottom:2px solid var(--line)}
+h3{font-size:1.05rem;margin-top:1.6em}
+a{color:var(--acc);word-break:break-word}
+.meta{color:var(--mut);font-size:.9rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+.warn{background:var(--warnbg);border-color:var(--warn);color:var(--fg)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:640px;background:var(--card);font-size:.92rem}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:color-mix(in srgb,var(--line) 50%,transparent);padding:1px 4px;border-radius:4px}
+.tag{display:inline-block;font-size:.78rem;padding:0 8px;border-radius:99px;border:1px solid var(--acc);color:var(--acc);margin-right:4px}
+.sp{color:var(--warn);font-weight:600}
+li{margin:.3em 0}
+</style>
+</head>
+<body><div role="note" style="background:#7a1f12;color:#fff;padding:12px 16px;font:15px/1.6 system-ui,sans-serif">審查註記（2026-12-28）：這份漏了 12-24 的 <a style="color:#fff" href='https://arxiv.org/abs/2612.40244'>2612.40244</a>（Let Agents Fix It，最大修到 7B 模型）。它只在本文用到 Weight-Space Programming 這個詞。依 arXiv 日期，它應取代第 3 篇。</div>
+<main>
+<h1>Weight-Space Programming：最新 3 篇論文報告</h1>
+<p class="meta">查詢日期：2026-12-28。資料來源：arXiv 與論文官方頁。所有論文都是 2026 年 11–12 月的 arXiv 預印本，我沒有看到同儕審查的資訊。</p>
+
+<h2>一、結論</h2>
+<div class="box">
+<ul>
+<li><b>Weight-Space Programming（WSP）</b>是 2026-11-02 一篇部落格提出的詞：讓通用 LLM 像寫程式一樣，直接讀、寫另一個神經網路的權重，不用梯度下降（<a href="https://rikiyat.github.io/blog/weight-space-programming/">Takehi et al. 部落格</a>）。這個方向很新、論文爆量：我用 arXiv 搜尋，12 月上半月就有數十篇。</li>
+<li>依「第一次公開日期」由新到舊，我選的 3 篇都<b>直接使用</b>這個詞：
+ <ol>
+ <li><b>Looped Weight-Space Programming</b>（2026-12-24）：LLM 只寫「一步」演算法進一個 looped transformer 的權重，再重複執行。</li>
+ <li><b>WSP4VLA</b>（2026-12-24）：LLM 寫一段程式，算出機器人策略模型某一層的權重更新，並測它能不能跨任務重用。</li>
+ <li><b>Which Weights Should Change, and by How Much?</b>（2026-12-22）：用 machine unlearning 檢驗 LLM agent 能不能控制「改多少」。</li>
+ </ol></li>
+<li>三篇的共同訊息：LLM <b>通常找得到該改哪裡，但不一定能控制改多少、會不會傷到別的能力</b>。成功的案例都在小模型或單一層上。</li>
+<li>規模上，作者實驗過的最大「寫出來的網路」約 3,361 萬個權重（Looped WSP 的 Logistics transformer）；機器人那篇只改一個 12,288×960 的矩陣；unlearning 那篇只有約 13,000 參數的 MNIST 網路。<b>沒有任何一篇在這三篇中直接把 WSP 用在數十億參數的 LLM 上</b>（部落格有 Qwen3.5-0.8B 的例子，但那不在這三篇內）。</li>
+</ul>
+</div>
+
+<h2>二、三篇比較表</h2>
+<div class="tw"><table>
+<thead><tr><th>項目</th><th>① Looped WSP</th><th>② WSP4VLA</th><th>③ Which Weights Should Change…</th></tr></thead>
+<tbody>
+<tr><th>標題</th><td>Looped Weight-Space Programming: LLM-Written Transformers for Long Algorithmic Reasoning</td><td>WSP4VLA: Cross-Task Generalization in Weight Space Programming for Vision-Language-Action Models</td><td>Which Weights Should Change, and by How Much? Machine Unlearning with Language Agents</td></tr>
+<tr><th>作者</th><td>Abdelrahman Elsayed, Ahmed Heakl, Abdelrahman Shaker, Fahad Khan, Salman Khan（MBZUAI）</td><td>Hankyeol Kim, Jinwoo Park, Woojun Lee, Jaeik Park, Pilsung Kang（Seoul National University）</td><td>Fabio Giampaolo, Stefano Izzo, Sara Amitrano, Francesco Piccialli</td></tr>
+<tr><th>第一次公開</th><td>2026-12-24（UTC 18:56）</td><td>2026-12-24（UTC 14:15）</td><td>2026-12-22（UTC 17:14）</td></tr>
+<tr><th>連結</th><td><a href="https://arxiv.org/abs/2612.41432v1">arXiv:2612.41432</a>｜<a href="https://arxiv.org/html/2612.41432v1">HTML</a></td><td><a href="https://arxiv.org/abs/2612.41035v1">arXiv:2612.41035</a>｜<a href="https://arxiv.org/html/2612.41035v1">HTML</a>｜<a href="https://dsba-lab.github.io/WSP4VLA/">專案頁</a></td><td><a href="https://arxiv.org/abs/2612.37502v1">arXiv:2612.37502</a>｜<a href="https://arxiv.org/html/2612.37502v1">HTML</a></td></tr>
+<tr><th>與 WSP 的關係</th><td><span class="tag">直接使用</span>自稱 "looped weight-space programming"</td><td><span class="tag">直接使用</span>"Weight Space Programming"（沒有連字號）</td><td><span class="tag">直接使用</span>"weight-space programming (WSP)"</td></tr>
+<tr><th>一句話重點</th><td>Claude Opus 5.5 寫出約 2 萬個權重的 looped transformer，Maze-Hard 解對 100%；同架構用梯度下降訓練是 0%。</td><td>LLM 寫的一條「改視覺投影層」規則可以跨任務重用，但共用的更新有時會讓乾淨影像下的成功率下降。</td><td>四個開源 LLM agent 都能找出該改的連線，但「改多少」只在完全移除時接近重新訓練（46/47），部分移除只有 14/47。</td></tr>
+<tr><th>讀到的範圍</th><td>arXiv HTML 全文＋附錄</td><td>arXiv HTML 全文＋附錄＋專案頁</td><td>arXiv HTML 全文（本文、附錄 A、C 為主）</td></tr>
+<tr><th>程式碼</th><td><a href="https://github.com/mbzuai-oryx/LoopedWSP">mbzuai-oryx/LoopedWSP</a>（摘要稱含程式與權重）</td><td><a href="https://github.com/DSBA-Lab/WSP4VLA">DSBA-Lab/WSP4VLA</a>（專案頁連結）</td><td>論文未提供（我在全文中沒有找到程式碼連結）</td></tr>
+</tbody></table></div>
+
+<h2>三、這個詞在文獻裡指什麼</h2>
+<p>它不是老牌術語，而是 2026-11 才出現的新詞，意思還在擴大。我整理出三種用法：</p>
+<ul>
+<li><b>原始定義</b>：把網路權重當成程式，LLM 讀它來理解網路在做什麼，寫或改它來改變行為，不靠優化器，輸入是自然語言需求（<a href="https://rikiyat.github.io/blog/weight-space-programming/">Takehi et al. 部落格</a>；三篇都引用它）。</li>
+<li><b>寫「程式」來算更新</b>：LLM 不直接吐出權重，而是寫一段程式去算權重更新（②的定義，見<a href="https://arxiv.org/abs/2612.41035v1">摘要</a>）。</li>
+<li><b>從零寫整個網路</b>：①把 LLM 寫的權重放進固定的 looped transformer 架構（<a href="https://arxiv.org/html/2612.41432v1#S2">§2</a>）。</li>
+</ul>
+<p>三篇都「直接使用」這個詞，所以沒有標成「僅相關」。附帶一提：我也搜了 OpenReview，只找到「用生成模型產生權重」的論文（如 Text-to-LoRA、Neural Network Diffusion），它們是<b>相關但不是 WSP</b>（沒有 LLM 讀寫權重），所以沒有列入。</p>
+
+<h2>四、三個問題的答案</h2>
+
+<h3>1. 進展：做到哪裡、三篇的關係</h3>
+<ul>
+<li>起點是 Takehi et al. 的部落格（2026-11-02）。它主張 LLM 能直接讀懂小網路的權重，也能不靠訓練改權重（例如把 Qwen3.5-0.8B 的 MATH-500 從 7.9% 改到 48.1%，改約 0.016% 的權重）。這些是<span class="sp">部落格作者的報告</span>，我沒有重現。</li>
+<li>三篇論文各自往不同方向推：
+ <ul>
+ <li>①<b>能做到什麼</b>：把 WSP 用在「從零寫出能執行長演算法的網路」，9 個 benchmark 都達 100%（<a href="https://arxiv.org/html/2612.41432v1#S3">§3 Table 1</a>）。</li>
+ <li>②<b>能不能重用</b>：同一條編輯規則、甚至同一個更新，能否用在別的機器人任務（<a href="https://arxiv.org/html/2612.41035v1#S5">§5</a>）。</li>
+ <li>③<b>控制得多準</b>：agent 能否決定改動的強度，用 unlearning 當尺（<a href="https://arxiv.org/html/2612.37502v1#S1">§1</a>）。</li>
+ </ul></li>
+<li>關係：①是「做得出來」的正面證據；②③是「做得多穩」的檢驗。②③指出的問題（保留舊能力、控制強度）在①中因為任務是已知演算法、權重由公式寫成，所以不明顯。這段關聯是<span class="sp">我的推論</span>，論文本身沒有互相比較。</li>
+</ul>
+
+<h3>2. 能做到多大</h3>
+<div class="tw"><table>
+<thead><tr><th>論文</th><th>實驗做過的（有出處）</th><th>作者推測／未驗證</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>
+Maze-Hard：19,936 個權重（非零 922）、35 個隱藏數字／token；最小 928 個權重（<a href="https://arxiv.org/html/2612.41432v1#A3">附錄 C Table 5</a>）。<br>
+最大的寫出的網路：Logistics（PlanBench）33,613,387 個權重；Sudoku-Extreme 2,973,688；GraphWalks 8,334,331（同表）。<br>
+GraphWalks 為 2 層 looped 400 次（<a href="https://arxiv.org/html/2612.41432v1#A7">附錄 G.4</a>）。<br>
+迷宮：測試 1,000 個 30×30；同一組權重外推到 100,000×100,000，但作者為了加速用了「只重算變動格子」的捷徑，並自稱答案不變（<a href="https://arxiv.org/html/2612.41432v1#S5">§5</a>、<a href="https://arxiv.org/html/2612.41432v1#A4">附錄 D</a>）。<br>
+對照：訓練模型 1.8M–27M 參數（<a href="https://arxiv.org/html/2612.41432v1#S1">Figure 1</a>）。</td>
+<td>作者宣稱用精確數字可證明對任何小於 10<sup>40</sup> 格的迷宮正確（<a href="https://arxiv.org/html/2612.41432v1#S1">§1</a>，證明在附錄 B.3，我<b>沒有逐步驗證</b>這個證明）。<br>
+「可作為測試優化與可解釋性方法的已知解」是作者的期望（摘要）。<br>
+是否能擴充到語言模型：作者承認不適用於開放式任務（<a href="https://arxiv.org/html/2612.41432v1#S10">Limitations</a>）。</td></tr>
+<tr><td>②</td><td>
+只改一層：SmolVLA 的視覺投影（12,288 → 960 維），X-VLA 的影像投影（2,048 → 1,024 維）（<a href="https://arxiv.org/html/2612.41035v1#S3">§3.1</a>）。<br>
+校準資料：3 個任務共 158 組影像對；12 個測試任務共 767 組（<a href="https://arxiv.org/html/2612.41035v1#S4">§4.1</a>、<a href="https://arxiv.org/html/2612.41035v1#S5">§5.1</a>）。<br>
+LIBERO-90 用 32 個任務校準、16 個任務測試；Meta-World 16 個校準、26 個測試（<a href="https://arxiv.org/html/2612.41035v1#S4">§4 Table 1</a>）。<br>
+模型總參數量：論文未提供。</td>
+<td>「共用更新減少對新任務影像的需求」是作者在模擬環境的結論；實體機器人未測（<a href="https://arxiv.org/html/2612.41035v1#S6">Limitations</a>）。<br>
+只評估一個 LLM 寫的程式，無法估計「LLM 多常寫出可轉移的規則」（同處）。</td></tr>
+<tr><td>③</td><td>
+6 個 MNIST 分類器（MLP 與 CNN 各 3 個初始化），各約 13,000 參數（<a href="https://arxiv.org/html/2612.37502v1#S2">§2</a>）。<br>
+agent：4 個本地開源模型，26B–35B 規模、4-bit 量化（<a href="https://arxiv.org/html/2612.37502v1#A1">附錄 A Table 4</a>）。<br>
+移除「1」這個類別時排除 6,067 筆資料（附錄 A.4）。</td>
+<td>作者提到小網路裡的訊號「容易追蹤」，分散在大網路裡的特徵「找位置可能才是更難的部分」（<a href="https://arxiv.org/html/2612.37502v1#S8">§8</a>），這是<span class="sp">推測</span>，沒有實驗。</td></tr>
+</tbody></table></div>
+<p>層數與 LoRA rank：③、② 沒有使用 LoRA／rank 概念，論文未提供；①除上面列的層數外，未逐一確認每個 transformer 的層數（Maze 的完整架構在<a href="https://arxiv.org/html/2612.41432v1#A2">附錄 B</a>）。</p>
+
+<h3>3. 怎麼做</h3>
+<h3 style="margin-top:.8em">① Looped WSP</h3>
+<ol>
+<li>固定架構：每個 token 一組隱藏數字，一個 block（attention + ReLU MLP，無 normalization）重複 R 次；R 隨輸入變大（<a href="https://arxiv.org/html/2612.41432v1#S2">§2.1</a>）。</li>
+<li>LLM 先為每個隱藏數字定義意義，再用公式寫出每個權重。關鍵兩招：exact lookup（attention 分數 0 / −100，只讀目標 token）和 snapping（用兩個 ReLU 把值壓回 0 或 1，避免誤差累積）（§2.1）。</li>
+<li>建構流程：單一 Claude Code 工作階段（Claude Opus 5.5），可寫程式、跑程式、用開發集測，但不能用梯度；測試集隱藏，最後只跑一次（<a href="https://arxiv.org/html/2612.41432v1#S2">§2.2</a>）。</li>
+<li>資料與算力：開發集（通常是官方訓練集）；建構成本以 API 牌價折算，Maze-Hard 約 $18.71、39 分鐘、196,771 輸出 token；各 benchmark 約 $1–$37（<a href="https://arxiv.org/html/2612.41432v1#A1">附錄 A Table 4</a>）。這是「牌價等值」，作者是用訂閱方案跑的。大迷宮推論用一張 96 GB GPU（附錄 D）。</li>
+<li>限制：需要事先已知的演算法；讀文字的 transformer 依賴 benchmark 的措辭；只用單一個 LLM 建構，可能見過這些題目；多個模組合併成一個網路還沒解決（<a href="https://arxiv.org/html/2612.41432v1#S10">Limitations</a>）。</li>
+<li>程式碼：<a href="https://github.com/mbzuai-oryx/LoopedWSP">GitHub</a>。</li>
+</ol>
+
+<h3>② WSP4VLA</h3>
+<ol>
+<li>LLM（GPT-6.3-Astra，6 個獨立工作階段）拿到策略權重、原始與偏移視角的影像對、三個任務的結果，寫出編輯程式。作者在測轉移前選了「第一個工作階段的第一個候選」（<a href="https://arxiv.org/html/2612.41035v1#S3">§3.1</a>）。</li>
+<li>程式只改一層投影矩陣 W：讓「被擾動影像」的輸出靠近「同一狀態乾淨影像」的輸出，同時懲罰乾淨輸入的輸出變化，並加 ridge 懲罰。這是閉式解，用 Cholesky 解線性方程（§3.2 的式 (1)(2)）。</li>
+<li>聯合編輯：把多個任務的 X<sup>⊤</sup>X、X<sup>⊤</sup>R 相加，算一個共用更新（§3.3）。</li>
+<li>需要的資料：同一狀態的乾淨／擾動影像對；不需要專家動作標註（§3.2）。算力：GPU 時間論文未提供。</li>
+<li>主要數字：鏡頭旋轉下 SmolVLA 在 12 個 LIBERO 任務成功率 59.6%（未編輯）、58.0%（用另外 3 個任務的更新）、77.7%（用各任務自己的影像）（<a href="https://arxiv.org/html/2612.41035v1#S1">§1</a>）。模糊下 X-VLA 的單一編輯在 16 個新任務救回 32 個流失成功中的 21 個，乾淨影像成功全部保留（<a href="https://arxiv.org/html/2612.41035v1#S5">§5.3</a>）；但共用編輯在 7 個改善的設定中有 3 個讓乾淨影像成功率下降（摘要）。</li>
+<li>限制：只評估一個程式；只在模擬；需要同一狀態的乾淨與擾動兩個視角，真機上可能因為移動而不一致（<a href="https://arxiv.org/html/2612.41035v1#S6">Limitations</a>）。</li>
+<li>程式碼：<a href="https://github.com/DSBA-Lab/WSP4VLA">GitHub</a>。</li>
+</ol>
+
+<h3>③ Which Weights Should Change…</h3>
+<ol>
+<li>在 MNIST 三的圖上加一個白色方塊並標成「8」，訓練分類器；要求 agent 把「全部」或「一半」被標錯的資料的影響移除（<a href="https://arxiv.org/html/2612.37502v1#S1">§1</a>）。</li>
+<li>agent 拿到可編輯的權重副本與工具，可看張量、算統計、看啟動值；禁止梯度、監督式重新擬合、自動權重優化、改架構（<a href="https://arxiv.org/html/2612.37502v1#S2">§2</a>）。</li>
+<li>以「從保留資料重新訓練」的分類器當參考，用 softmax 的 Jensen–Shannon 距離量測是否更接近（§2 式 (1)(2)）。agent 看不到參考。</li>
+<li>結果：全部移除 46/47 次更接近重訓；一半移除只有 14/47（初次研究，摘要與 <a href="https://arxiv.org/html/2612.37502v1#S4">§4 Table 1</a>）。用保留資料的標籤選縮放倍數後，6 個網路都更接近重訓，但很少重現「保留 vs. 排除資料」之間的預測差異（<a href="https://arxiv.org/html/2612.37502v1#S6">§6</a>、§9）。</li>
+<li>成本：一個部分移除工作階段中位數約 15 分鐘（含 GPU 推論與工具）；重訓在 CPU 上 MLP 約 7 秒、CNN 約 24 秒（附錄 A.3）。</li>
+<li>限制：網路很小、任務單純；agent 有時因驗證準確率上升而丟掉更接近目標的修改（§1、§5）。</li>
+<li>程式碼：論文未提供。</li>
+</ol>
+
+<h2>五、搜尋過程與為什麼選這 3 篇</h2>
+<ul>
+<li><b>搜尋詞</b>：arXiv API 用 <code>"weight-space programming"</code>、<code>"weight space programming"</code>（all / abs / ti 三種欄位）、<code>"weight-space programmer"</code>、<code>"weight space engineering"</code>、<code>"writes weights" AND LLM</code>、<code>"LLM-written weights"</code>、<code>"write neural network weights"</code>、<code>WSP AND weights AND LLM</code>；另用網頁搜尋 "Weight-Space Programming" neural network weights arXiv，以及限定 openreview.net 的搜尋。</li>
+<li><b>日期範圍</b>：結果橫跨 2026-11 到 2026-12-24；依 arXiv 的第一版（v1）時間排序，查詢日為 2026-12-28。我合併去重後約 60 篇，12-24 之後沒有新的。</li>
+<li><b>選擇規則</b>：(1) 摘要或本文明確使用 WSP 這個詞，並把它當研究主題；(2) 依 v1 時間由新到舊。12-24 有 2 篇，12-22 有 3 篇同日，我依 UTC 時間取最晚的 ③（17:14）。這個同日排序只是一種規則，若改用「相關度」排序，結果可能不同。</li>
+<li><b>差一點選上</b>（同在 2026-12-22，只讀了摘要，未讀全文）：
+ <ul>
+ <li><a href="https://arxiv.org/abs/2612.37432v1">2612.37432</a>（16:34）Defeating the Backdoor-Defense Playbook：用 WSP 植入後門與防禦的對抗。</li>
+ <li><a href="https://arxiv.org/abs/2612.36214v1">2612.36214</a>（03:36）Weight-Space Programming as Knowledge Editing：agent 策略的探索研究（Pythia-14M、GPT-2 XL）。</li>
+ </ul>
+ 這兩篇和③一樣直接使用 WSP，只因日期稍早而未選；若你更重視「知識編輯」或「安全」面向，可改看它們。</li>
+<li><b>其他較舊但重要</b>：<a href="https://arxiv.org/abs/2611.25476">WeightCode</a>、<a href="https://arxiv.org/abs/2611.37841">Generalization, Explainability and Limitation of Weight-Space Programming</a>（WEBench 210 個任務）、<a href="https://arxiv.org/abs/2611.18553">WeightBench</a>——只從搜尋結果摘要得知，未讀全文，不作為本報告的數字出處。</li>
+</ul>
+
+<h2>六、出處與限制</h2>
+<h3>出處</h3>
+<ul>
+<li>① <a href="https://arxiv.org/abs/2612.41432v1">arXiv:2612.41432v1</a>、<a href="https://arxiv.org/html/2612.41432v1">HTML</a>、<a href="https://github.com/mbzuai-oryx/LoopedWSP">程式</a></li>
+<li>② <a href="https://arxiv.org/abs/2612.41035v1">arXiv:2612.41035v1</a>、<a href="https://arxiv.org/html/2612.41035v1">HTML</a>、<a href="https://dsba-lab.github.io/WSP4VLA/">專案頁</a>、<a href="https://github.com/DSBA-Lab/WSP4VLA">程式</a></li>
+<li>③ <a href="https://arxiv.org/abs/2612.37502v1">arXiv:2612.37502v1</a>、<a href="https://arxiv.org/html/2612.37502v1">HTML</a></li>
+<li>詞的來源：<a href="https://rikiyat.github.io/blog/weight-space-programming/">Takehi et al., Sparks of Weight-Space Programming（部落格，2026-11-02）</a></li>
+<li>日期與作者：<a href="https://export.arxiv.org/api/query?id_list=2612.41432,2612.41035,2612.37502">arXiv API</a></li>
+</ul>
+<h3>限制</h3>
+<div class="box warn">
+<ul>
+<li>這是我一個人在單一工作階段做的，沒有第二人複核。遇到不確定的地方，我自己判斷並標註。</li>
+<li>三篇都是剛出的預印本，沒有同儕審查資訊；數字是作者自己報告，我<b>沒有重跑任何程式</b>。</li>
+<li>③我只重點讀了 §1–§6、§9 與附錄 A、C；附錄 B 的補充分析沒有逐項讀。①的數學正確性證明（附錄 B.3）沒有驗證。</li>
+<li>搜尋以 arXiv 為主；OpenReview 只做了一次網頁搜尋，沒有找到 WSP 論文，但這不代表不存在。我也沒有搜尋 arXiv 以外的預印本平台。</li>
+<li>「進展」中三篇之間的關係是我的歸納，不是論文的結論。</li>
+<li>第 3 名依日內時間排序，與「最相關」不一定一致；見上節「差一點選上」。</li>
+</ul>
+</div>
+</main>
+</body>
+</html>
