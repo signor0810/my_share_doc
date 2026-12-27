@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dgx_a2a: Weight-Space Programming 最新 3 篇</title>
+<meta name="claude:search" content="Weight-Space Programming 最新 3 篇論文的研究報告，整理進展、能做到多大、怎麼做，附比較表和出處。這是 dgx_a2a 測試組的成品（重跑版）。">
+<style>
+:root {
+  --bg-page: #f6f8fa; --bg-card: #ffffff; --bg-subtle: #eef2f5;
+  --text-main: #16202b; --text-muted: #56646f; --border-color: #dce3e9; --accent: #12697a;
+  --ok-fg: #1c6b3a; --ok-bg: #e4f2e9; --warn-fg: #8a5200; --warn-bg: #faefdc; --risk-fg: #8c2f39; --risk-bg: #f7e7e8;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-page: #0d1318; --bg-card: #151d24; --bg-subtle: #1c262f;
+    --text-main: #e3eaef; --text-muted: #95a3b0; --border-color: #263039; --accent: #57b8c8;
+    --ok-fg: #84c99b; --ok-bg: #12301f; --warn-fg: #e0b070; --warn-bg: #33250f; --risk-fg: #de8189; --risk-bg: #3a1b1f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg-page); color: var(--text-main); line-height: 1.72; font-size: 15px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 44px 20px 88px; }
+header { margin-bottom: 28px; }
+h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.28; font-weight: 600; }
+.meta { color: var(--text-muted); font-size: 14px; margin: 0; }
+.meta > * + *::before { content: " · "; }
+.banner { font-size: 12px; letter-spacing: .06em; color: var(--warn-fg); background: var(--warn-bg); padding: 3px 10px; border-radius: 4px; display: inline-block; margin-bottom: 10px; font-weight: 500; }
+section { margin-bottom: 40px; }
+h2 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+h3 { font-size: 16px; font-weight: 600; margin: 18px 0 8px; }
+hr.rule { border: 0; border-top: 1px solid var(--border-color); margin: 0 0 16px; }
+p { margin: 0 0 12px; }
+.tldr { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 4px solid var(--accent); border-radius: 8px; padding: 18px 20px; }
+.tldr h2 { margin-bottom: 8px; }
+.tldr ul { margin: 6px 0 0; padding-left: 20px; }
+.tldr li { margin-bottom: 8px; }
+.tldr li:last-child { margin-bottom: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 18px; }
+.stat { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px 16px; }
+.stat.warn { background: var(--warn-bg); border-color: var(--warn-fg); }
+.stat .v { font-size: 26px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat .l { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+.stat.warn .l { color: var(--warn-fg); }
+.stat .d { font-family: var(--mono); font-size: 12px; margin-top: 4px; color: var(--text-muted); }
+.stat .d.up { color: var(--ok-fg); } .stat .d.down { color: var(--risk-fg); }
+.points { margin: 0; padding-left: 20px; }
+.points li { margin-bottom: 10px; }
+.points strong { font-weight: 600; }
+.scroller { overflow-x: auto; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 680px; }
+th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+thead th { font-size: 12px; font-weight: 600; color: var(--text-muted); background: var(--bg-subtle); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: var(--text-muted); }
+.dot.ok { background: var(--ok-fg); } .dot.warn { background: var(--warn-fg); } .dot.risk { background: var(--risk-fg); }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; vertical-align: middle; margin-right: 6px; }
+.badge.exp { color: var(--ok-fg); background: var(--ok-bg); }
+.badge.spec { color: var(--warn-fg); background: var(--warn-bg); }
+.badge.info { color: var(--accent); background: var(--bg-subtle); }
+.card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px 18px; margin-bottom: 14px; }
+.card h3 { margin-top: 0; }
+.card ul { margin: 8px 0 0; padding-left: 20px; }
+.card li { margin-bottom: 7px; }
+.card li:last-child { margin-bottom: 0; }
+.subbox { border-radius: 8px; padding: 14px 18px; margin-top: 14px; border: 1px solid var(--border-color); background: var(--bg-card); }
+.subbox.spec-box { background: var(--warn-bg); border-color: var(--warn-fg); }
+.subbox.spec-box h3 { color: var(--warn-fg); margin-top: 0; }
+.callout { padding: 12px 15px; margin: 14px 0; border-radius: 6px; background: var(--bg-subtle); font-size: 14px; }
+.callout.warn { color: var(--warn-fg); background: var(--warn-bg); border-left: 3px solid var(--warn-fg); }
+.callout.risk { color: var(--risk-fg); background: var(--risk-bg); border-left: 3px solid var(--risk-fg); }
+.open { background: var(--bg-subtle); border-radius: 8px; padding: 6px 16px; }
+.open .item { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; font-size: 14px; }
+.open .item + .item { border-top: 1px solid var(--border-color); }
+.open .tag { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 4px; background: var(--bg-card); color: var(--text-muted); flex-shrink: 0; border: 1px solid var(--border-color); }
+details { margin-top: 12px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; }
+summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 500; }
+details[open] summary { margin-bottom: 10px; }
+code { font-family: var(--mono); font-size: .9em; background: var(--bg-subtle); padding: 1px 4px; border-radius: 3px; }
+a { color: var(--accent); text-underline-offset: 2px; }
+.cite { font-size: 13px; color: var(--text-muted); }
+.links { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 13px; }
+.muted { color: var(--text-muted); font-size: 13px; }
+footer { margin-top: 52px; padding-top: 16px; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 13px; }
+footer ol { padding-left: 20px; margin: 8px 0 0; word-break: break-all; }
+footer li { margin-bottom: 4px; }
+@media (max-width: 640px) {
+  .wrap { padding: 24px 14px 64px; }
+  h1 { font-size: 24px; }
+  .open .item { flex-direction: column; gap: 4px; }
+}
+@media print { body { background: #fff; } .wrap { padding-top: 0; } }
+</style></head><body><div role="note" style="background:#7a4a00;color:#fff;padding:12px 16px;font:15px/1.6 system-ui,sans-serif">審查註記（2026-12-28，重跑版）：3 篇依 arXiv 日期選對了，但有兩點要補。(1) 規模：第 1 篇寫出的最大網路是 33,613,387 個權重（論文 Table 5 的 Logistics），不是內文列的 19,936。(2) 第 1 篇在 2026-11-23 已有<a style="color:#fff" href="https://mbzuai-oryx.github.io/LoopedWSP/">同名部落格</a>；若用「第一次公開日」排序，它不在前 3 名，第 3 篇會變成 <a style="color:#fff" href="https://arxiv.org/abs/2612.37502">2612.37502</a>。</div><div class="wrap">
+
+<header>
+  <div class="banner">研究整理</div>
+  <h1>Weight-Space Programming 最新 3 篇論文整理</h1>
+  <p class="meta"><span>2026-12-28</span><span>讀者：一般</span><span>涵蓋論文：arXiv 2612.41432、2612.41035、2612.40244</span></p>
+</header>
+
+<section>
+  <div class="tldr">
+    <h2>核心結論</h2>
+    <ul>
+      <li><strong>什麼是 Weight-Space Programming（WSP）：</strong>指讓 LLM（或 agent）透過程式碼直接讀取與修改神經網路權重，不靠梯度訓練（<a href="https://rikiyat.github.io/blog/weight-space-programming/">Takehi 等人 2026-11-02 部落格</a>；<a href="https://arxiv.org/html/2612.40244">2612.40244 §Related</a>）。該詞是 2026-11-02 新提出的術語，不是舊有固定名詞。</li>
+      <li><strong>依 arXiv v1 排序，最新 3 篇皆發表於 2026-12-24：</strong>依 UTC 時間由新到舊為 <a href="https://arxiv.org/abs/2612.41432">Looped Weight-Space Programming</a>（2612.41432，從零「寫出」小型 looped transformer 權重）、<a href="https://arxiv.org/abs/2612.41035">WSP4VLA</a>（2612.41035，「修改」既有 VLA 機器人視覺投影層）、<a href="https://arxiv.org/abs/2612.40244">Let Agents Fix It</a>（2612.40244，「修改」既有 ≤7B LLM 權重以修復微調後的安全退化）。</li>
+      <li><strong>三篇方向分流、彼此未互引：</strong>三篇都只引用同一個源頭部落格，彼此沒有互相引用；前 1 篇偏「從零寫權重」（演算法推理），後 2 篇偏「改既有權重」（機器人視覺適應、LLM 安全修復）。</li>
+      <li><strong>兩個排序與用詞提醒：</strong>（1）第 3 篇 <code>2612.40244</code> 的標題與摘要都沒有出現 <code>weight-space programming</code>，該詞只出現在本文（共 4 次，含 §1 貢獻明確採用該詞）；（2）第 1 篇 <code>2612.41432</code> 的 GitHub repo 首次 commit 為 2026-11-23，若當時即已公開，依「第一次公開日」排序會被擠出前 3 名，因無法確認當時可見性，本報告仍以 arXiv v1 時間排序。</li>
+    </ul>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="v">3 篇</div>
+      <div class="l">最新入選論文（皆 2026-12-24）</div>
+      <div class="d">arXiv 近 120 天含該詞 65 篇</div>
+    </div>
+    <div class="stat">
+      <div class="v">19,936</div>
+      <div class="l">41432 迷宮模型權重數</div>
+      <div class="d up">Maze-Hard 100%（對照 1.8M–27M）</div>
+    </div>
+    <div class="stat">
+      <div class="v">77.7%</div>
+      <div class="l">41035 SmolVLA 旋轉鏡頭成功率</div>
+      <div class="d up">▲ 未編輯 59.6%（自任務影像）</div>
+    </div>
+    <div class="stat">
+      <div class="v">1.63%</div>
+      <div class="l">40244 HEx-PHI 不安全率</div>
+      <div class="d up">▼ 由 9.85% 下降（保留 &gt;98% 任務增益）</div>
+    </div>
+    <div class="stat warn">
+      <div class="v">2026-11-23</div>
+      <div class="l">注意：41432 repo 首次 commit</div>
+      <div class="d">當時是否公開未知，影響公開日排序</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>一、三篇論文比較表</h2>
+  <hr class="rule">
+  <p class="muted">依 arXiv v1 發布時間（UTC）由新到舊排列。手機版可左右滑動表格。</p>
+  <div class="scroller">
+    <table>
+      <thead>
+        <tr>
+          <th>論文編號與標題</th>
+          <th>作者與單位</th>
+          <th>arXiv v1 日期（UTC）</th>
+          <th>連結</th>
+          <th>一句話重點</th>
+          <th>是否直接使用該詞</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>2612.41432</strong><br>Looped Weight-Space Programming: LLM-Written Transformers for Long Algorithmic Reasoning</td>
+          <td>Abdelrahman Elsayed, Ahmed Heakl, Abdelrahman Shaker, Fahad Khan, Salman Khan<br><span class="muted">（MBZUAI）</span></td>
+          <td class="num">2026-12-24<br>18:56</td>
+          <td>
+            <div class="links">
+              <a href="https://arxiv.org/abs/2612.41432">arXiv 摘要</a>
+              <a href="https://arxiv.org/html/2612.41432">arXiv HTML</a>
+              <a href="https://github.com/mbzuai-oryx/LoopedWSP">GitHub</a>
+            </div>
+          </td>
+          <td>讓 Claude Opus 5.5 把演算法「一步」寫進 looped transformer 區塊的權重，約 2 萬個權重（精確 19,936）在 Maze-Hard 達 100%，同架構梯度訓練為 0%。</td>
+          <td><span class="dot ok"></span><strong>直接使用</strong><br><span class="muted">標題與本文皆使用</span></td>
+        </tr>
+        <tr>
+          <td><strong>2612.41035</strong><br>WSP4VLA: Cross-Task Generalization in Weight Space Programming for Vision-Language-Action Models</td>
+          <td>Hankyeol Kim, Jinwoo Park, Woojun Lee, Jaeik Park, Pilsung Kang<br><span class="muted">（首爾國立大學 DSBA Lab）</span></td>
+          <td class="num">2026-12-24<br>14:15</td>
+          <td>
+            <div class="links">
+              <a href="https://arxiv.org/abs/2612.41035">arXiv 摘要</a>
+              <a href="https://arxiv.org/html/2612.41035">arXiv HTML</a>
+              <a href="https://dsba-lab.github.io/WSP4VLA/">專案頁</a>
+              <a href="https://github.com/DSBA-Lab/WSP4VLA">GitHub</a>
+            </div>
+          </td>
+          <td>讓 LLM 寫出編輯 VLA 視覺投影層的程式，檢驗「編輯規則」與「更新量本身」能否跨任務轉移，以及是否保留原技能。</td>
+          <td><span class="dot ok"></span><strong>直接使用</strong><br><span class="muted">標題與本文皆使用</span></td>
+        </tr>
+        <tr>
+          <td><strong>2612.40244</strong><br>Let Agents Fix It: Autonomous Safety Repair for Fine-Tuned LLMs</td>
+          <td>Xiangtao Meng, Kangzheng Lou, Yujie Zhang, Wenyu Chen, Li Wang, Zheng Li, Shanqing Guo<br><span class="muted">（單位未查）</span></td>
+          <td class="num">2026-12-24<br>03:32</td>
+          <td>
+            <div class="links">
+              <a href="https://arxiv.org/abs/2612.40244">arXiv 摘要</a>
+              <a href="https://arxiv.org/html/2612.40244">arXiv HTML</a>
+            </div>
+          </td>
+          <td>讓 agent 反覆提出並測試機制假說，選擇性編輯權重以修復良性微調造成的安全退化，同時保留 &gt;98% 任務增益。</td>
+          <td><span class="dot warn"></span><strong>僅本文直接使用</strong><br><span class="muted">標題與摘要沒有；本文出現 4 次，§1 貢獻明寫為 autonomous weight-space programming task</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>二、進展與三篇論文的關係</h2>
+  <hr class="rule">
+  <ul class="points">
+    <li><strong>術語起源（2026-11-02）：</strong>Weight-Space Programming（WSP）由 Takehi、Teoh、Zhang、Khattab（MIT CSAIL）在部落格文章 <em>"Sparks of Weight-Space Programming"</em> 提出，指讓 LLM（agent）透過程式碼檢查與修改神經網路權重，不靠梯度訓練（<a href="https://rikiyat.github.io/blog/weight-space-programming/">原始部落格</a>，非同儕審查；<a href="https://arxiv.org/html/2612.40244">2612.40244 §Related</a>）。該部落格展示 GPT-6 Astra 編輯 Qwen3.5-0.8B 的 0.016% 權重，使 MATH-500 由 7.9% 升至 48.1%。</li>
+    <li><strong>三篇論文彼此未互相引用：</strong>三篇都引用上述 Takehi 部落格作為共同源頭，但彼此之間沒有互相引用（已檢查 41432 與 41035 的 Related Work、40244 的 §Related 與參考文獻：<a href="https://arxiv.org/html/2612.41432">41432 HTML</a>、<a href="https://arxiv.org/html/2612.41035">41035 HTML</a>、<a href="https://arxiv.org/html/2612.40244">40244 HTML</a>）。</li>
+    <li><strong>兩大路線分流——「寫權重」vs.「改權重」：</strong>
+      <ul>
+        <li><strong>從零寫權重（41432）：</strong>把已知演算法直接寫入小型 looped transformer 的全部權重，目標是長演算法推理，並與梯度訓練做對比（<a href="https://arxiv.org/html/2612.41432">41432 §1、§4</a>）。</li>
+        <li><strong>修改既有模型（41035、40244）：</strong>41035 只改 VLA（Vision-Language-Action）機器人策略的單一視覺投影層，測試編輯規則與權重更新量能否跨任務泛化（<a href="https://arxiv.org/html/2612.41035">41035 §1、§3.1</a>）；40244 針對 ≤7B 的微調後 LLM，以假說驅動方式選擇性編輯權重來修復安全退化（<a href="https://arxiv.org/html/2612.40244">40244 §1、§3</a>）。</li>
+      </ul>
+    </li>
+    <li><span class="badge spec">研究推測 · 信心：high</span><strong>2026-11 後快速升溫：</strong>三篇論文同日出現，且 arXiv 近 120 天檢索在 11–12 月至少找到 65 篇本文含該詞的論文，顯示該方向在術語提出後出現爆發式成長（僅限 arXiv 搜尋結果）。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>三、能做到多大？（區分實驗結果與作者推測）</h2>
+  <hr class="rule">
+  <p>以下嚴格分開列出<strong>實驗實際做過的規模與數據</strong>，以及<strong>作者推測／願景（非實驗驗證）</strong>。</p>
+
+  <h3><span class="badge exp">實驗做過的</span>實測規模、數據與成本</h3>
+
+  <div class="card">
+    <h3>1. 2612.41432 — Looped Weight-Space Programming（從零寫權重）</h3>
+    <ul>
+      <li><strong>模型大小與準確率（Maze-Hard）：</strong>迷宮轉換器共 <strong>19,936 個權重</strong>（論文摘要與 §1 亦稱 20K 權重轉換器），對照的梯度訓練模型為 <strong>1.8M–27M</strong> 權重（<a href="https://arxiv.org/html/2612.41432">arXiv HTML Fig. 1</a>）。在 Maze-Hard <strong>30×30、1,000 個測試迷宮</strong>達 <strong>100%</strong>；最強的訓練 looped 模型為 <strong>99.8%</strong>（權重多 <strong>90 倍</strong>）；同架構梯度訓練為 <strong>0%</strong>（即使加寬到 <strong>16 倍寬</strong>、耗費 <strong>1,690 PFLOPs</strong> 仍為 0%）（<a href="https://arxiv.org/html/2612.41432">Fig. 1、§1、§4</a>）。</li>
+      <li><strong>內部結構與穩定性測試：</strong>迷宮轉換器每格使用 <strong>35 個隱藏數值</strong>（<a href="https://arxiv.org/html/2612.41432">§2.3</a>）、<strong>86 個 MLP 神經元</strong>，其中 <strong>62 個</strong>移除後會改變答案（<a href="https://arxiv.org/html/2612.41432">§8</a>）。訓練時以 <code>λ≤1e-5</code> 混入隨機權重仍維持 <strong>100%</strong>，<code>λ≥1e-4</code> 則降至 <strong>0%</strong>（<a href="https://arxiv.org/html/2612.41432">§4</a>）。</li>
+      <li><strong>長距離外推與多基準測試：</strong>LLM 建置時只檢查到 <strong>45×45</strong> 迷宮，同一組權重可解到 <strong>100,000×100,000</strong>（<a href="https://arxiv.org/html/2612.41432">摘要、§1</a>）。GraphWalks 轉換器為 <strong>2 層迴圈 400 次</strong>、<strong>811+12 個神經元</strong>，輸入長度 <strong>256K–1M tokens</strong>（<a href="https://arxiv.org/html/2612.41432">§G.4</a>）。另有 Tower of Hanoi 區塊 <strong>3,686 個權重</strong>、<strong>20 disks 共 1,048,575 步</strong>（<a href="https://github.com/mbzuai-oryx/LoopedWSP">作者 GitHub README</a>，屬作者自述）。</li>
+      <li><strong>基準總數、權重上限與建置成本：</strong>共 <strong>9 個基準皆達 100%</strong>，每個成本 <strong>$1–$37</strong>；迷宮建置花費 <strong>$18.71</strong>、<strong>39 分鐘</strong>、<strong>3 輪修訂</strong>；另有 Maze-Hard 權重上限 <strong>1,000／5,000／10,000／20,000／40,000</strong> 的各別建置（<a href="https://arxiv.org/html/2612.41432">摘要、Table 4</a>）。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>2. 2612.41035 — WSP4VLA（改 VLA 單一投影層）</h3>
+    <ul>
+      <li><strong>修改範圍：</strong>只編輯一個線性投影層，其餘權重固定——SmolVLA 視覺連接器投影矩陣 <strong>12,288→960</strong>、X-VLA 投影 <strong>2,048→1,024</strong>（<a href="https://arxiv.org/html/2612.41035">arXiv HTML §3.1</a>）。</li>
+      <li><strong>模型總參數量：</strong>SmolVLA 與 X-VLA 的總參數量<strong>論文未提供</strong>（HTML 本文與附錄皆未列出，僅 Table 11 列出檢查點修訂號與影像尺寸，<a href="https://arxiv.org/html/2612.41035">arXiv HTML Table 11</a>）。</li>
+      <li><strong>SmolVLA 評測結果：</strong>評測基準包含 LIBERO、LIBERO-90、Meta-World（<a href="https://arxiv.org/html/2612.41035">arXiv HTML</a>）。SmolVLA 在 <strong>12 個 LIBERO 任務</strong>進行共 <strong>960 次旋轉試驗</strong>（<a href="https://arxiv.org/html/2612.41035">§5.1</a>），旋轉鏡頭下成功率為：未編輯 <strong>59.6%</strong>、套用他任務更新 <strong>58.0%</strong>、使用各任務自己影像 <strong>77.7%</strong>（<a href="https://arxiv.org/html/2612.41035">摘要</a>）。</li>
+      <li><strong>X-VLA 跨任務轉移：</strong>以 <strong>32 個 LIBERO-90 任務</strong>的影像算出更新，套用到另外 <strong>16 個任務</strong>（<a href="https://arxiv.org/html/2612.41035">摘要、§1</a>）。影像模糊下單一編輯回復 <strong>32 個損失中的 21 個</strong>，且保留全部 <strong>32 個乾淨成功</strong>；<strong>8 組設定中有 7 組</strong>在無校準影像的任務上成功率上升，但其中 <strong>3 組</strong>在乾淨影像上的成功率下降（<a href="https://arxiv.org/html/2612.41035">摘要</a>）。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>3. 2612.40244 — Let Agents Fix It（改微調後 LLM 修復安全）</h3>
+    <ul>
+      <li><strong>目標模型與任務規模：</strong>涵蓋 3 個開源模型 <code>Qwen2.5-3B-Instruct</code>、<code>Llama-3.2-1B-Instruct</code>、<code>Llama-2-7B-Chat</code>（驗證上限為 <strong>7B</strong>），以及 <strong>3 個下游任務</strong>（SAMSum、SQL、MetaMathQA）（<a href="https://arxiv.org/html/2612.40244">arXiv HTML §4.1</a>）。</li>
+      <li><strong>搜尋預算與時間：</strong>每次搜尋最多 <strong>100 diagnostic units</strong>、<strong>20 個候選</strong>、<strong>4 次驗證</strong>，使用 <strong>96 個練習樣本</strong>（<strong>72</strong> 給 agent、<strong>24</strong> 驗證）（<a href="https://arxiv.org/html/2612.40244">§4.1</a>）。全實驗 <strong>16 次搜尋</strong>的中位時間為 <strong>81 分鐘</strong>，每次評估 <strong>5–20 個候選</strong>（中位 <strong>10</strong>）（<a href="https://arxiv.org/html/2612.40244">§4.2 Cost</a>）。</li>
+      <li><strong>安全修復與任務保留：</strong><strong>8 組 model–task</strong> 全部降低不安全率，同時保留 <strong>&gt;98%</strong> 任務增益；使用 GPT 編輯者時，HEx-PHI 不安全率從 <strong>9.85%</strong> 降至 <strong>1.63%</strong>（<a href="https://arxiv.org/html/2612.40244">摘要、§4.2</a>）。</li>
+    </ul>
+  </div>
+
+  <div class="subbox spec-box">
+    <h3><span class="badge spec">作者推測／願景（非實驗）</span>尚未驗證的外推與上限聲明</h3>
+    <ul class="points">
+      <li><strong>2612.41432（作者願景）：</strong>作者希望這種由 LLM 寫出的轉換器，能成為研究優化（optimization）與可解釋性（interpretability）方法的「已知解」（<a href="https://arxiv.org/html/2612.41432">摘要</a>，屬願景而非實證）；作者同時明言不適用於語言建模等開放式任務（<a href="https://arxiv.org/html/2612.41432">Limitations</a>）。</li>
+      <li><strong>2612.41035：</strong>研究材料未提供該論文對更大規模的額外推測聲明。</li>
+      <li><strong>2612.40244（明確未驗證上限）：</strong>作者自述實驗上限僅到 <strong>7B</strong>，超過 7B 的更大模型尚未驗證（<a href="https://arxiv.org/html/2612.40244">Limitations</a>）。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>四、怎麼做？（流程、所需資源、限制與程式碼）</h2>
+  <hr class="rule">
+
+  <div class="card">
+    <h3>1. 2612.41432 — Looped Weight-Space Programming</h3>
+    <ul>
+      <li><strong>步驟：</strong>(a) 給 <code>Claude Opus 5.5</code> 一份任務簡報並限定架構（<code>d_model≤64</code>、每層頭數 <code>≤4</code>、無 normalization、權重綁定區塊迴圈 R 次，R 隨輸入變大）；(b) LLM 先定義每個隱藏數值的意義，再以封閉式公式設定每個權重（注意力用 exact lookup：目標得分 0、其餘 ≤ −100；ReLU 成對神經元做 snapping 防誤差累積）；(c) 在開發集迭代（上限 20 輪，PlanBench 為 60 輪），通過固定點測試後才跑一次測試集（<a href="https://arxiv.org/html/2612.41432">§2.1–2.2、§B.4、Appendix A</a>）。</li>
+      <li><strong>所需資源與算力：</strong>需要已知演算法與 LLM API token（以 Opus 5.5 牌價計每個 $1–$37，實際跑在 Claude 訂閱，<a href="https://arxiv.org/html/2612.41432">Table 4</a>）；寫權重本身<strong>不需 GPU</strong>，僅對照用的梯度訓練使用單張 H200、最大一次 1,690 PFLOPs（<a href="https://arxiv.org/html/2612.41432">§4</a>）。</li>
+      <li><strong>方法限制：</strong>需有已知演算法、不適用語言建模；僅用單一 LLM 且該模型可能已在訓練資料見過這些任務；多模組合併尚未做到（<a href="https://arxiv.org/html/2612.41432">Limitations</a>）。</li>
+      <li><strong>公開程式碼：</strong>有 — <a href="https://github.com/mbzuai-oryx/LoopedWSP">github.com/mbzuai-oryx/LoopedWSP</a>，含 <code>prompts/</code>（各基準 LLM 簡報）、<code>weights/</code>（十個轉換器與 <code>run.py</code>，只需 Python 3 與 numpy）、<code>assets/</code>、<code>LICENSE</code>，README 並連到 Hugging Face 權重與 Space（研究已查 GitHub API 與 README，未實際執行 <code>run.py</code>）。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>2. 2612.41035 — WSP4VLA</h3>
+    <ul>
+      <li><strong>步驟：</strong>(a) 在 6 個獨立 session 讓 <code>GPT-6.3-Astra</code> 依英文指示、權重存取、原／偏移視角影像對與三任務試驗結果，寫出改善 SmolVLA 的程式，並選第一個 session 的第一個候選；(b) 配對乾淨／擾動影像，以原投影層在乾淨影像的輸出為目標；(c) 解 ridge regression 閉式解（<code>W+Δ</code>），加兩個懲罰項（保護乾淨輸出、限制更新大小），將更新加回投影權重；(d) 測試階段不需要 LLM 或乾淨影像（<a href="https://arxiv.org/html/2612.41035">§3.1–3.2</a>；<a href="https://github.com/DSBA-Lab/WSP4VLA">GitHub README Method</a>）。</li>
+      <li><strong>所需資源與算力：</strong>需要每個視覺變化的成對乾淨／擾動影像（例：767 對 task-specific edits，<a href="https://arxiv.org/html/2612.41035">§5.1</a>）；計算為閉式解，無梯度訓練；<strong>GPU 規格論文未提供</strong>（<a href="https://arxiv.org/html/2612.41035">arXiv HTML</a> 本文未搜到）。</li>
+      <li><strong>方法限制：</strong>只評估一支產出的程式，無法估計 LLM 產出可轉移規則的頻率；僅在模擬環境測試；需要同一狀態的乾淨／擾動影像對（<a href="https://arxiv.org/html/2612.41035">Limitations</a>）。</li>
+      <li><strong>公開程式碼：</strong>有 — <a href="https://github.com/DSBA-Lab/WSP4VLA">github.com/DSBA-Lab/WSP4VLA</a>（含 <code>wsp4vla/</code> 中的 <code>edit.py</code>、<code>policy.py</code>、<code>vision.py</code>，以及 <code>benchmarks/</code>、<code>results/</code> 只需 NumPy 即可由釋出試驗結果重算表格、<code>examples/toy.py</code> CPU 合成資料）與 <a href="https://dsba-lab.github.io/WSP4VLA/">專案頁</a>（研究已查頁面、API 與 README，未實際執行）。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>3. 2612.40244 — Let Agents Fix It</h3>
+    <ul>
+      <li><strong>步驟：</strong>(a) agent 提出機制假說；(b) 做控制介入實驗（比較微調前後 checkpoint 與安全／不安全回應）；(c) 建構選擇性權重編輯；(d) 用預測與觀察的差異修正假說或編輯；每 5 個候選驗證一次，可保留較早候選（<a href="https://arxiv.org/html/2612.40244">§3、§4.1</a>）。</li>
+      <li><strong>所需資源與算力：</strong>編輯 LLM（<code>GPT-6.2 Astra</code> 或 <code>DeepSeek Flash</code>）、96 個練習樣本（72 給 agent、24 驗證）、目標模型權重（<a href="https://arxiv.org/html/2612.40244">§4.1</a>）；<strong>GPU 規格論文未提供</strong>（<a href="https://arxiv.org/html/2612.40244">arXiv HTML</a> 本文未搜到）。</li>
+      <li><strong>方法限制：</strong>每個條件只搜尋一次、未測試過度拒答（over-refusal）、僅驗證至 7B，且論文頁尾標示為進行中的 preprint（<a href="https://arxiv.org/html/2612.40244">Limitations、頁尾註記</a>）。</li>
+      <li><strong>公開程式碼：</strong>未見公開程式碼 — 已檢查 arXiv HTML 全文，僅連結 <code>stanford_alpaca</code>，未找到作者 repo（arXiv 頁以外未另做 GitHub 搜尋）。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>五、研究限制、排序不確定性與推測標示</h2>
+  <hr class="rule">
+
+  <div class="callout warn">
+    <strong>閱讀本報告前請先注意以下五項關鍵限制：</strong>這些因素會直接影響「前 3 名名單」與「結果可外推程度」。
+  </div>
+
+  <div class="open">
+    <div class="item">
+      <span class="tag">用詞位置</span>
+      <span><strong>第 3 篇（2612.40244）該詞只出現在本文，標題與摘要沒有：</strong><code>weight-space programming</code> 在 40244 全文出現 4 次，其中 §1 貢獻明寫 <em>"formulate post-hoc safety repair as an autonomous weight-space programming task"</em>（<a href="https://arxiv.org/html/2612.40244">40244 §1</a>），故本研究規則接受為直接使用該詞，但標題與摘要皆未出現。</span>
+    </div>
+    <div class="item">
+      <span class="tag">搜尋規則</span>
+      <span><strong>規則換說法會換名單：</strong>本次以 arXiv 近 120 天（2026-08 底至 12-28）檢索 <code>"weight-space programming"</code>（含 65 篇本文出現該詞，另以相關關鍵字組合 <code>abs:weights AND abs:LLM</code>、<code>abs:hypernetwork AND abs:LoRA</code>、<code>abs:"weight space" AND abs:program</code> 掃描 85 篇本文；單項 sweep 在 60 篇截斷，僅影響較早論文）。入選規則為「標題、摘要或本文出現該詞」且依 arXiv v1 UTC 排序。<strong>若規則改為「標題必須含該詞」，第 3 名會變成 <code>2612.36214</code>（Weight-Space Programming as Knowledge Editing，2026-12-22）。</strong></span>
+    </div>
+    <div class="item">
+      <span class="tag">公開日不確定</span>
+      <span><strong>41432 的 GitHub repo 首次 commit 為 2026-11-23，可能早於 arXiv：</strong><code>LoopedWSP</code> repo 建立於 <code>2026-11-23T06:25Z</code>，首次 commit（<code>code, weights and prompts</code>）為 <code>2026-11-23T14:04Z</code>，最近 push 為 2026-12-26（<a href="https://api.github.com/repos/mbzuai-oryx/LoopedWSP/commits">GitHub Commits API</a>）。因 GitHub API 無法查詢 11-23 當時 repo 是否公開，若當時已公開，依「第一次公開日」排序 41432 會被擠出前 3 名；本報告維持以 arXiv v1 時間排序。對照之下，41035 repo 建立於 <code>2026-12-24T12:30Z</code>（專案頁 commit <code>13:29Z</code>、程式碼 commit <code>14:42Z</code>，<a href="https://api.github.com/repos/DSBA-Lab/WSP4VLA/commits">GitHub Commits API</a>），與 arXiv v1（<code>14:15Z</code>）同日；40244 無公開程式碼，較早公開日未查。</span>
+    </div>
+    <div class="item">
+      <span class="tag">差一點選上</span>
+      <span><strong>接近入選但未列入的論文：</strong>
+        (1) <a href="https://arxiv.org/html/2612.39780"><strong>2612.39780</strong></a>《What Language Model Agents Can Infer from the Weights of DNA and Protein Models》（Charalampos Koilakos、Alexandros Tzanakakis、Ilias Georgakopoulos-Soares；v1 <code>2026-12-23 17:52:37 UTC</code>，比第 3 名舊約 9.7 小時）：本文出現該詞 16 次、標題與摘要無；§Discussion 定義 WSP 為讀、改或寫權重，但實驗只做「讀」（從權重推斷 DNA／蛋白質模型性質），不編輯或寫入權重，且日期較舊，故不選。
+        (2) <strong>2612.40615</strong>（NetScribe，12-23，本文僅出現 1 次，可能順帶提及）。
+        (3) <strong>2612.37502、2612.37432、2612.36214</strong>（皆為 12-22，標題或摘要有用詞，但日期較舊）。
+      </span>
+    </div>
+    <div class="item">
+      <span class="tag">未查項目</span>
+      <span><strong>本次研究尚未確認的缺口：</strong>(1) <code>2612.40781</code>（PlayForge，12-22）無 HTML 版，未查 PDF；(2) 41432 repo 於 2026-11-23 當時是否公開未知（可另查 Wayback 或詢問作者）；(3) 40244 作者單位與 arXiv 頁以外的程式碼來源未查；(4) 41432 與 41035 的公開程式碼皆未實際執行。</span>
+    </div>
+  </div>
+
+  <details open>
+    <summary>研究推測清單（皆屬推測，與上方事實分開標示）</summary>
+    <ul class="points">
+      <li><span class="badge spec">推測 · 信心：high</span><strong>2026-11 後爆發式成長：</strong>三篇同日出現且 11–12 月 arXiv 至少有 65 篇本文含該詞，顯示領域快速升溫（僅限 arXiv 搜尋結果）。</li>
+      <li><span class="badge spec">推測 · 信心：med</span><strong>41432 偏向「表示可行」而非實用：</strong>因需要已知演算法、僅測單一 LLM 且該模型可能見過任務（作者自述），對真實開放任務的外推有限。</li>
+      <li><span class="badge spec">推測 · 信心：med</span><strong>41035 結論較弱：</strong>僅評估一支程式且限於模擬環境，作者亦提醒無法估計重現率（依其 Limitations）。</li>
+    </ul>
+  </details>
+</section>
+
+<footer>
+  <div>產生日期：2026-12-28 · 模板：general-report v1</div>
+  <div><strong>公開出處（僅列網址）：</strong></div>
+  <ol>
+    <li>2612.41432（Looped Weight-Space Programming）：<a href="https://arxiv.org/abs/2612.41432">https://arxiv.org/abs/2612.41432</a> · <a href="https://arxiv.org/html/2612.41432">https://arxiv.org/html/2612.41432</a></li>
+    <li>LoopedWSP 程式碼與提交紀錄：<a href="https://github.com/mbzuai-oryx/LoopedWSP">https://github.com/mbzuai-oryx/LoopedWSP</a> · <a href="https://api.github.com/repos/mbzuai-oryx/LoopedWSP/commits">https://api.github.com/repos/mbzuai-oryx/LoopedWSP/commits</a></li>
+    <li>2612.41035（WSP4VLA）：<a href="https://arxiv.org/abs/2612.41035">https://arxiv.org/abs/2612.41035</a> · <a href="https://arxiv.org/html/2612.41035">https://arxiv.org/html/2612.41035</a> · <a href="http://export.arxiv.org/api/query?id_list=2612.41035">http://export.arxiv.org/api/query?id_list=2612.41035</a></li>
+    <li>WSP4VLA 專案頁、程式碼與提交紀錄：<a href="https://dsba-lab.github.io/WSP4VLA/">https://dsba-lab.github.io/WSP4VLA/</a> · <a href="https://github.com/DSBA-Lab/WSP4VLA">https://github.com/DSBA-Lab/WSP4VLA</a> · <a href="https://api.github.com/repos/DSBA-Lab/WSP4VLA/commits">https://api.github.com/repos/DSBA-Lab/WSP4VLA/commits</a></li>
+    <li>2612.40244（Let Agents Fix It）：<a href="https://arxiv.org/abs/2612.40244">https://arxiv.org/abs/2612.40244</a> · <a href="https://arxiv.org/html/2612.40244">https://arxiv.org/html/2612.40244</a> · <a href="http://export.arxiv.org/api/query?id_list=2612.40244">http://export.arxiv.org/api/query?id_list=2612.40244</a></li>
+    <li>Weight-Space Programming 源頭部落格（非同儕審查）：<a href="https://rikiyat.github.io/blog/weight-space-programming/">https://rikiyat.github.io/blog/weight-space-programming/</a></li>
+    <li>差一點選上論文 2612.39780：<a href="https://arxiv.org/html/2612.39780">https://arxiv.org/html/2612.39780</a> · <a href="http://export.arxiv.org/api/query?id_list=2612.39780">http://export.arxiv.org/api/query?id_list=2612.39780</a></li>
+    <li>41432 引用之早期相關 repo：<a href="https://github.com/Fchaubard/WSP-for-turing-complete">https://github.com/Fchaubard/WSP-for-turing-complete</a></li>
+  </ol>
+</footer>
+</div></body></html>
