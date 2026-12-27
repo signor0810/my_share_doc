@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A2A 雙機測試報告</title>
+<meta name="claude:search" content="A2A 多 agent 測試報告：同一個論文研究題目，在 Windows 和 DGX 各用單一 session 與 a2a 兩種做法完成，比較 token 用量、時間、模型、機器影響和內容正確性，並列出修正。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e9f1f2);--mut:light-dark(#4a5a62,#a9bcc4);--sea:light-dark(#bfe3ee,#17404f);--line:light-dark(#c9d2cf,#2b4552);--model:light-dark(#a8551b,#e39a5c);--tool:light-dark(#d6127e,#ff6fb5);--card:light-dark(#fff,#132a35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+main,header>div{max-width:1080px;margin:auto;padding:0 18px}header{background:var(--sea);padding:36px 0 28px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 14px}h2{font-size:25px;line-height:1.25;margin:44px 0 10px}h3{font-size:18px;margin:24px 0 6px}
+p,li{max-width:70ch}a{color:inherit;text-underline-offset:3px}.mut{color:var(--mut);font-size:14px}
+.bars{display:grid;gap:12px;margin:20px 0}.b{display:grid;grid-template-columns:150px minmax(0,1fr) 84px;gap:12px;align-items:center}.b b{font-weight:600}.t{display:flex;height:28px}.t i{display:block;height:100%}.tool{background:var(--tool)}.model{background:var(--model)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}th{font-weight:600}th:first-child,td:first-child,.l{text-align:left}.w{white-space:normal;min-width:190px;text-align:left}tr.sum td{font-weight:700;background:var(--card)}
+@media(max-width:600px){.b{grid-template-columns:1fr 64px}.b b{grid-column:1/-1}table{font-size:13px}}
+</style></head><body>
+<header><div><h1>a2a 能用，但比單一 session 貴，也不保證更準</h1>
+<p>同一個題目（找 Weight-Space Programming 最新 3 篇論文並寫成報告），在 Windows 和 DGX 各用兩種做法完成。每組只跑一次，所以數字是觀察，不是統計結論。</p>
+<ul><li><strong>Token：</strong>a2a 的輸出 token 是單一 session 的 2.3 到 3.4 倍。</li>
+<li><strong>時間：</strong>第一輪 a2a 在 Windows 多 15%，在 DGX 是 2.5 倍。</li>
+<li><strong>正確性：</strong>第一輪 DGX 的 a2a 版有錯。修正 researcher 後重跑，兩台都選對論文，但 DGX 仍漏寫最大規模。</li>
+<li><strong>機器：</strong>兩台的模型速度相近，Windows 慢在執行工具。</li></ul></div></header>
+<main>
+<h2>時間：Windows 慢在工具，不是模型</h2>
+<p>「工具」是抓網頁、跑指令的等待時間，「模型」是其餘時間。下面都是 Claude 自己查資料的部分，做的事相近，所以拿來比機器。</p>
+<div class="bars">
+<div class="b"><b>Windows bare</b><div class="t"><i class="tool" style="width:67%"></i><i class="model" style="width:33%"></i></div><span>625 秒</span></div>
+<div class="b"><b>DGX bare</b><div class="t"><i class="tool" style="width:11.5%"></i><i class="model" style="width:24.6%"></i></div><span>226 秒</span></div>
+<div class="b"><b>Windows researcher</b><div class="t"><i class="tool" style="width:32.8%"></i><i class="model" style="width:25.9%"></i></div><span>367 秒</span></div>
+<div class="b"><b>DGX researcher</b><div class="t"><i class="tool" style="width:2.7%"></i><i class="model" style="width:32.5%"></i></div><span>221 秒</span></div>
+</div>
+<p class="mut"><span style="color:var(--tool)">■</span> 工具　<span style="color:var(--model)">■</span> 模型。第一輪數字。</p>
+<div class="scroll"><table><thead><tr><th>工作階段</th><th>總時間</th><th>工具</th><th>模型</th><th>模型時間內每秒輸出 token</th></tr></thead><tbody>
+<tr><td>Windows bare</td><td>625 秒</td><td>418 秒</td><td>207 秒</td><td>154</td></tr><tr><td>DGX bare</td><td>226 秒</td><td>72 秒</td><td>154 秒</td><td>133</td></tr>
+<tr><td>Windows researcher（第一輪）</td><td>367 秒</td><td>205 秒</td><td>162 秒</td><td>149</td></tr><tr><td>DGX researcher（第一輪）</td><td>221 秒</td><td>17 秒</td><td>203 秒</td><td>108</td></tr>
+<tr><td>Windows researcher（重跑）</td><td>433 秒</td><td>243 秒</td><td>190 秒</td><td>148</td></tr><tr><td>DGX researcher（重跑）</td><td>265 秒</td><td>52 秒</td><td>213 秒</td><td>144</td></tr></tbody></table></div>
+<p>researcher 的時間算到最後一次交件為止，含等 master 退件的空檔。Windows 這兩組也查得比較多（bare 掃了 111 篇本文），所以工具時間不全是機器慢，兩個因素沒有分開量。</p>
+
+<h2>整組時間：a2a 的時間花在哪</h2>
+<div class="scroll"><table><thead><tr><th>組別</th><th>總時間</th><th>researcher</th><th>reporter</th><th>退件次數</th></tr></thead><tbody>
+<tr><td>Windows bare</td><td>10:25</td><td>無</td><td>無</td><td>無</td></tr><tr><td>DGX bare</td><td>3:46</td><td>無</td><td>無</td><td>無</td></tr>
+<tr><td>Windows a2a 第一輪</td><td>11:58</td><td>6:40</td><td>4:52</td><td>0</td></tr><tr><td>DGX a2a 第一輪</td><td>9:36</td><td>3:50</td><td>5:25</td><td>2</td></tr>
+<tr><td>Windows a2a 重跑</td><td>14:06</td><td>7:32</td><td>5:51</td><td>1</td></tr><tr><td>DGX a2a 重跑</td><td>8:59</td><td>4:35</td><td>4:08</td><td>1</td></tr></tbody></table></div>
+<p>researcher 和 reporter 的時間是從派工到結案，含啟動和 master 驗收。兩個角色依序執行，所以沒有平行加速。</p>
+
+<h2>Token 用量和模型</h2>
+<p>「新輸入」是沒有命中快取的輸入，含寫入快取的部分。「快取讀取」單價通常低很多，所以分開列。沒有換算成金額。</p>
+<div class="scroll"><table><thead><tr><th>組別 / 誰</th><th class="l">模型</th><th>呼叫次數</th><th>新輸入</th><th>快取讀取</th><th>輸出</th></tr></thead><tbody>
+<tr class="sum"><td>Windows bare</td><td class="l">claude-sonnet-5-6</td><td>24</td><td>234,532</td><td>3,187,755</td><td>31,942</td></tr>
+<tr class="sum"><td>DGX bare</td><td class="l">claude-sonnet-5-5</td><td>20</td><td>83,915</td><td>1,131,937</td><td>20,410</td></tr>
+<tr><td>Windows a2a 第一輪：master</td><td class="l">claude-sonnet-5-6</td><td>22</td><td>53,769</td><td>1,158,948</td><td>9,289</td></tr>
+<tr><td>researcher</td><td class="l">claude-sonnet-5-6</td><td>21</td><td>223,861</td><td>2,851,405</td><td>24,046</td></tr>
+<tr><td>reporter</td><td class="l">gemini-4-neon-high、gemini-helium-high</td><td>13</td><td>150,481</td><td>554,263</td><td>41,288</td></tr>
+<tr class="sum"><td>合計</td><td></td><td>56</td><td>428,111</td><td>4,564,616</td><td>74,623</td></tr>
+<tr><td>DGX a2a 第一輪：master</td><td class="l">claude-sonnet-5-5</td><td>22</td><td>44,713</td><td>936,976</td><td>8,211</td></tr>
+<tr><td>researcher</td><td class="l">claude-sonnet-5-5</td><td>30</td><td>98,293</td><td>2,106,191</td><td>22,038</td></tr>
+<tr><td>reporter</td><td class="l">gemini-4-neon-high</td><td>15</td><td>90,441</td><td>724,993</td><td>40,101</td></tr>
+<tr class="sum"><td>合計</td><td></td><td>67</td><td>233,447</td><td>3,768,160</td><td>70,350</td></tr>
+<tr><td>Windows a2a 重跑：master</td><td class="l">claude-sonnet-5-6</td><td>20</td><td>58,568</td><td>1,107,309</td><td>8,397</td></tr>
+<tr><td>researcher</td><td class="l">claude-sonnet-5-6</td><td>21</td><td>220,084</td><td>2,910,425</td><td>28,230</td></tr>
+<tr><td>reporter</td><td class="l">gemini-4-neon-high、gemini-helium-high</td><td>20</td><td>291,501</td><td>1,050,485</td><td>49,489</td></tr>
+<tr class="sum"><td>合計</td><td></td><td>61</td><td>570,153</td><td>5,068,219</td><td>86,116</td></tr>
+<tr><td>DGX a2a 重跑：master</td><td class="l">claude-sonnet-5-5</td><td>17</td><td>43,907</td><td>663,268</td><td>6,180</td></tr>
+<tr><td>researcher</td><td class="l">claude-sonnet-5-5</td><td>28</td><td>101,781</td><td>2,085,067</td><td>30,688</td></tr>
+<tr><td>reporter</td><td class="l">gemini-4-neon-high</td><td>10</td><td>75,519</td><td>369,474</td><td>33,012</td></tr>
+<tr class="sum"><td>合計</td><td></td><td>55</td><td>221,207</td><td>3,117,809</td><td>69,880</td></tr></tbody></table></div>
+<p class="mut">reporter 用 agy，它不回報寫入快取的量，所以 agy 的「新輸入」和 Claude 的算法不完全相同。</p>
+<p>輸出最多的是 reporter，占 a2a 總輸出的 47% 到 58%。master 只占 9% 到 12%，所以協調本身不貴，貴的是把內容再寫一次。</p>
+
+<h2>機器差異</h2>
+<div class="scroll"><table><thead><tr><th>項目</th><th class="l">Windows</th><th class="l">DGX</th><th class="w">影響</th></tr></thead><tbody>
+<tr><td>系統</td><td class="l">Windows 11，資料在傳統硬碟</td><td class="l">Linux，aarch64</td><td class="w">Windows 的工具時間明顯較長</td></tr>
+<tr><td>Claude Code</td><td class="l">2.1.358</td><td class="l">2.1.353</td><td class="w">同樣寫 sonnet，Windows 用 5.6，DGX 用 5.5</td></tr>
+<tr><td>agy</td><td class="l">1.6.4</td><td class="l">1.6.4</td><td class="w">版本相同，但 Windows 有幾次呼叫用了另一個模型</td></tr>
+<tr><td>Python</td><td class="l">3.13.7</td><td class="l">3.12.3</td><td class="w">Windows 主控台預設編碼會讓印中文出錯，已修</td></tr>
+<tr><td>agy 隔離登入</td><td class="l">還沒做</td><td class="l">還沒做</td><td class="w">reporter 可能讀到個人的 agy 設定，要由人登入一次</td></tr></tbody></table></div>
+<p>因為模型版本不同，內容品質的差別不能只算在機器頭上。</p>
+
+<h2>內容正確性</h2>
+<p>我用 arXiv API 和論文原文核對日期、選文和幾個關鍵數字，沒有逐一核對每個數字。</p>
+<div class="scroll"><table><thead><tr><th>報告</th><th class="l">3 篇選對了嗎</th><th class="w">問題</th></tr></thead><tbody>
+<tr><td>Windows bare</td><td class="l">對</td><td class="w">查到第 1 名候選其實 11-23 就有部落格，照「第一次公開日」排除</td></tr>
+<tr><td>DGX bare</td><td class="l">漏 1 篇</td><td class="w">漏了只在本文用到這個詞的 2612.40244</td></tr>
+<tr><td>Windows a2a 第一輪</td><td class="l">照 arXiv 日期是對的</td><td class="w">有提到可能更早公開，但沒查出部落格</td></tr>
+<tr><td>DGX a2a 第一輪</td><td class="l">錯</td><td class="w">漏了同一篇，又跳過較新的論文；最大規模寫成約 2 萬權重，實際是 33,613,387</td></tr>
+<tr><td>Windows a2a 重跑</td><td class="l">對</td><td class="w">最完整，部落格日期和最大規模都有</td></tr>
+<tr><td>DGX a2a 重跑</td><td class="l">照 arXiv 日期是對的</td><td class="w">仍沒寫出最大規模，也沒查到部落格</td></tr></tbody></table></div>
+
+<h3>DGX 第一輪為什麼會漏</h3>
+<ul><li><strong>漏掉 2612.40244：</strong>DGX 的 bare 和 researcher 都用 arXiv API 查「weight-space programming」這個詞。這個查詢只比對標題和摘要，而這篇只在本文用到這個詞，所以查不到。</li>
+<li><strong>Windows 為什麼有看到：</strong>Windows 的 researcher 多查了一輪「近幾天、摘要有 weights 和 LLM」的論文，再打開本文確認。</li>
+<li><strong>跳過較新的 2612.37502：</strong>DGX 的 researcher 有看到它，但認為 2612.36214 更切題，所以選了同一天較早的那篇。它有寫明這是自己的判斷。</li></ul>
+<p>兩台用的是同一份 researcher，當時也沒有規定要搜本文，所以主因是角色沒寫清楚。DGX 用較舊的模型可能也有影響，但這次的資料無法證明。</p>
+
+<h2>遇到的問題和處理</h2>
+<div class="scroll"><table><thead><tr><th class="w">問題</th><th class="l">屬於</th><th class="w">處理</th></tr></thead><tbody>
+<tr><td class="w">找「最新」時漏掉只在本文用詞的論文</td><td class="l">researcher</td><td class="w">已修：新工具會搜近幾天論文的本文。重跑時兩台都有使用，也都找到</td></tr>
+<tr><td class="w">沒看附錄就寫「最大規模」</td><td class="l">researcher</td><td class="w">部分修好：加了規則，Windows 有效，DGX 沒照做。已列入待辦</td></tr>
+<tr><td class="w">把「材料沒寫」寫成「論文未提供」</td><td class="l">reporter</td><td class="w">已加進角色經驗</td></tr>
+<tr><td class="w">自己加上沒要求的「限內部看」標示</td><td class="l">reporter</td><td class="w">master 退件後修正；已列入待辦</td></tr>
+<tr><td class="w">Windows 的 worker 用 Python 印中文會出錯</td><td class="l">引擎</td><td class="w">已修：引擎 5.2.2 開 worker 時設定 UTF-8</td></tr>
+<tr><td class="w">任務沒寫清楚成品放哪個資料夾</td><td class="l">任務檔</td><td class="w">已改寫任務檔，重跑時沒再發生</td></tr></tbody></table></div>
+<p>引擎的派工、退件、交件和結案在 4 次 a2a 執行中都正常。修正後的測試：DGX 133 個通過；Windows 129 個通過、4 個略過（模擬 Herdr 的測試不支援 Windows）。</p>
+
+<h2>建議</h2>
+<ul><li>這種一個人就能做完的小題目，用單一 session 比較省。a2a 適合要分工、要有人驗收或要換模型的工作。</li>
+<li>測試後已把角色的 Claude 預設模型寫死成 5.6 版，兩台會用同一個模型。上面的數字都是修改前量的。</li>
+<li>兩台各做一次 agy 隔離登入。</li>
+<li>要下定論，每組至少再跑 3 次。</li></ul>
+
+<h2>四份報告</h2>
+<ul><li><a href="wsp-20261228-windows-bare.html">windows_bare</a></li><li><a href="wsp-20261228-windows-a2a.html">windows_a2a（重跑版）</a></li><li><a href="wsp-20261228-dgx-bare.html">dgx_bare</a></li><li><a href="wsp-20261228-dgx-a2a.html">dgx_a2a（重跑版）</a></li></ul>
+<p class="mut" style="margin-bottom:48px">2026-12-28。用量來自各 session 的紀錄檔。時間是從送出任務到最後一則訊息。</p>
+</main></body></html>
